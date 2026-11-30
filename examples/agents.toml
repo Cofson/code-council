@@ -1,0 +1,32 @@
+# Real models. Set ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY first.
+# Model names change often. Use the ones your accounts have access to.
+[run]
+parallel = 4
+
+[[reviewers]]
+name = "Correctness"
+role = "Find bugs, wrong logic, unhandled edge cases, error handling gaps and race conditions."
+provider = "anthropic"
+model = "claude-sonnet-4-5"
+
+[[reviewers]]
+name = "Security"
+role = "Find security issues: injection, unsafe input handling, secrets in code, auth mistakes, unsafe dependencies. Think like an attacker."
+provider = "openai"
+model = "gpt-4o"
+
+[[reviewers]]
+name = "Maintainability"
+role = "Judge readability, naming, structure, duplication, testability and idiomatic use of the language."
+provider = "gemini"
+model = "gemini-2.0-flash"
+
+[[reviewers]]
+name = "Performance"
+role = "Find needless work, poor complexity, wasteful allocations, blocking I/O and scaling limits. Ignore micro-optimisations that do not matter."
+provider = "anthropic"
+model = "claude-sonnet-4-5"
+
+[judge]
+provider = "anthropic"
+model = "claude-sonnet-4-5"

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>code-council</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161a21; --panel2: #1c212a; --line: #2a303b;
+    --text: #e6e8ec; --muted: #9aa3b2; --accent: #7aa2ff;
+    --critical: #ff5d6c; --high: #ff9b54; --medium: #f2cc60; --low: #6cc6a0; --info: #8b95a7;
+    --add: #1d3b2a; --del: #3d1f24;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { padding: 20px 28px; border-bottom: 1px solid var(--line);
+           display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
+  header p { margin: 0; color: var(--muted); }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 28px 64px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px;
+          padding: 3px 10px; font-size: 13px; color: var(--muted); }
+  .chip b { color: var(--text); font-weight: 600; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tab { background: none; border: 1px solid var(--line); color: var(--muted);
+         padding: 7px 16px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .tab[aria-selected="true"] { background: var(--panel2); color: var(--text); border-color: var(--accent); }
+  .grid { display: grid; gap: 12px; }
+  .grid.two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 800px) { .grid.two { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  textarea, input { width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line);
+                    border-radius: 8px; padding: 12px; font: 13px/1.45 var(--mono); }
+  textarea { min-height: 300px; resize: vertical; tab-size: 4; }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); }
+  .row { display: flex; gap: 12px; align-items: end; margin-top: 12px; flex-wrap: wrap; }
+  .row .lang { width: 220px; }
+  .row .lang input { font-family: inherit; padding: 9px 12px; }
+  button.run { background: var(--accent); color: #0b0d12; border: 0; border-radius: 8px;
+               padding: 10px 22px; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  button.run:disabled { opacity: .55; cursor: wait; }
+  button.ghost { background: none; color: var(--muted); border: 1px solid var(--line); border-radius: 8px;
+                 padding: 9px 14px; font: inherit; cursor: pointer; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .error { background: var(--del); border: 1px solid var(--critical); border-radius: 8px;
+           padding: 10px 14px; margin-top: 16px; }
+  #results { margin-top: 28px; display: none; }
+  .verdict { display: inline-block; font-weight: 700; padding: 4px 12px; border-radius: 6px;
+             margin-bottom: 12px; letter-spacing: .5px; }
+  .v-BETTER { background: #19412d; color: #8ef0b5; } .v-WORSE { background: #4a1d24; color: #ffaab3; }
+  .v-MIXED { background: #4a3c14; color: #ffe08a; } .v-SAME { background: var(--panel2); color: var(--muted); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+          padding: 18px 20px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 6px; font-size: 16px; }
+  .card h3 { font-size: 15px; margin: 16px 0 6px; }
+  .judge h2 { font-size: 15px; margin: 16px 0 6px; color: var(--accent); }
+  .judge h2:first-child { margin-top: 0; }
+  .judge p, .judge li { color: var(--text); }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .finding { border-left: 3px solid var(--info); padding: 8px 12px; margin: 10px 0;
+             background: var(--panel2); border-radius: 0 6px 6px 0; }
+  .finding .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sev { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; color: #0b0d12; }
+  .change { font-size: 11px; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+  .loc { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .finding p { margin: 4px 0; }
+  .sugg { color: var(--muted); }
+  pre { background: #0b0d12; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+        overflow: auto; font: 12.5px/1.45 var(--mono); margin: 6px 0; }
+  code { font-family: var(--mono); font-size: 13px; background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+  pre code { background: none; padding: 0; }
+  .diff { padding: 0; }
+  .diff div { padding: 0 12px; white-space: pre; }
+  .diff .a { background: var(--add); } .diff .d { background: var(--del); }
+  .diff .h { color: var(--accent); }
+  .errtxt { color: var(--critical); }
+  .toolbar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 10px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #0b0d1255;
+             border-top-color: #0b0d12; border-radius: 50%; animation: spin .8s linear infinite;
+             vertical-align: -2px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>code-council</h1>
+  <p>Several AI reviewers read your code. A judge merges what they found. Suggestions only.</p>
+</header>
+<main>
+  <div class="chips" id="chips"></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-mode="review">Review code</button>
+    <button class="tab" role="tab" aria-selected="false" data-mode="diff">Compare two versions</button>
+  </div>
+
+  <section id="mode-review">
+    <label for="code">Code</label>
+    <textarea id="code" spellcheck="false" placeholder="Paste a file, a function or several files."></textarea>
+  </section>
+
+  <section id="mode-diff" hidden>
+    <div class="grid two">
+      <div><label for="old">Old version</label>
+        <textarea id="old" spellcheck="false" placeholder="Before"></textarea></div>
+      <div><label for="new">New version</label>
+        <textarea id="new" spellcheck="false" placeholder="After"></textarea></div>
+    </div>
+  </section>
+
+  <div class="row">
+    <div class="lang"><label for="lang">Language (optional)</label>
+      <input id="lang" placeholder="e.g. Python, Rust, Solidity"></div>
+    <button class="run" id="run">Run council</button>
+    <span class="hint" id="status"></span>
+  </div>
+  <div id="error" class="error" hidden></div>
+
+  <section id="results">
+    <div class="toolbar"><button class="ghost" id="download">Download report.md</button></div>
+    <div id="verdict"></div>
+    <div class="card judge" id="judge"></div>
+    <div id="diffbox"></div>
+    <div id="reviewers"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let mode = "review";
+let lastMarkdown = "";
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Small Markdown renderer for the judge report. Input is escaped first.
+function md(src) {
+  const blocks = [];
+  let text = esc(src).replace(/```[\w-]*\n([\s\S]*?)```/g, (_, code) => {
+    blocks.push(`<pre><code>${code}</code></pre>`);
+    return `\u0000${blocks.length - 1}\u0000`;
+  });
+  const inline = (t) => t.replace(/`([^`]+)`/g, "<code>$1</code>")
+                         .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  const out = [];
+  let list = null;
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (const line of text.split("\n")) {
+    let m;
+    if ((m = line.match(/^\u0000(\d+)\u0000$/))) { close(); out.push(blocks[+m[1]]); }
+    else if ((m = line.match(/^#{1,3}\s+(.*)/))) { close(); out.push(`<h2>${inline(m[1])}</h2>`); }
+    else if ((m = line.match(/^\s*\d+\.\s+(.*)/))) { if (list !== "ol") { close(); list = "ol"; out.push("<ol>"); } out.push(`<li>${inline(m[1])}</li>`); }
+    else if ((m = line.match(/^\s*[-*]\s+(.*)/))) { if (list !== "ul") { close(); list = "ul"; out.push("<ul>"); } out.push(`<li>${inline(m[1])}</li>`); }
+    else if (line.trim() === "") { close(); }
+    else { close(); out.push(`<p>${inline(line)}</p>`); }
+  }
+  close();
+  return out.join("\n");
+}
+
+function renderDiff(diff) {
+  if (!diff) return "";
+  const rows = diff.split("\n").map((l) => {
+    const cls = l.startsWith("@@") ? "h" : l.startsWith("+") && !l.startsWith("+++") ? "a"
+              : l.startsWith("-") && !l.startsWith("---") ? "d" : "";
+    return `<div class="${cls}">${esc(l) || " "}</div>`;
+  }).join("");
+  return `<div class="card"><h2>Diff</h2><pre class="diff">${rows}</pre></div>`;
+}
+
+function renderReview(r) {
+  if (r.error) return `<div class="card"><h2>${esc(r.agent)}</h2><p class="errtxt">${esc(r.error)}</p></div>`;
+  const findings = r.findings.length ? r.findings.map((f) => `
+    <div class="finding" style="border-left-color: var(--${esc(f.severity)})">
+      <div class="head">
+        <span class="sev" style="background: var(--${esc(f.severity)})">${esc(f.severity.toUpperCase())}</span>
+        ${f.change ? `<span class="change">${esc(f.change)}</span>` : ""}
+        <span class="loc">${esc(f.location)}</span>
+      </div>
+      <p>${esc(f.issue)}</p>
+      ${f.suggestion ? `<p class="sugg">→ ${esc(f.suggestion)}</p>` : ""}
+      ${f.fix ? `<pre><code>${esc(f.fix)}</code></pre>` : ""}
+    </div>`).join("") : `<p class="meta">No findings from this angle.</p>`;
+  return `<div class="card"><h2>${esc(r.agent)}</h2>
+    <div class="meta">${r.verdict ? `Verdict: <b>${esc(r.verdict)}</b> · ` : ""}${esc(r.summary)}</div>
+    ${findings}</div>`;
+}
+
+function show(data) {
+  lastMarkdown = data.markdown || "";
+  $("verdict").innerHTML = data.verdict
+    ? `<span class="verdict v-${esc(data.verdict)}">NEW VERSION: ${esc(data.verdict)}</span>` : "";
+  $("judge").innerHTML = md(data.judge);
+  $("diffbox").innerHTML = renderDiff(data.diff);
+  $("reviewers").innerHTML = `<h3 class="meta">Reviewer details</h3>` + data.reviews.map(renderReview).join("");
+  $("results").style.display = "block";
+  $("results").scrollIntoView({ behavior: "smooth" });
+}
+
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+  mode = t.dataset.mode;
+  document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", x === t));
+  $("mode-review").hidden = mode !== "review";
+  $("mode-diff").hidden = mode !== "diff";
+}));
+
+$("run").addEventListener("click", async () => {
+  const body = { mode, language: $("lang").value.trim() };
+  if (mode === "review") body.code = $("code").value; else { body.old = $("old").value; body.new = $("new").value; }
+  $("error").hidden = true;
+  $("run").disabled = true;
+  $("run").innerHTML = `<span class="spinner"></span>Reviewing…`;
+  $("status").textContent = "Reviewers run in parallel. Real models can take a minute.";
+  try {
+    const res = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    show(data);
+    $("status").textContent = "";
+  } catch (e) {
+    $("error").textContent = e.message;
+    $("error").hidden = false;
+    $("status").textContent = "";
+  } finally {
+    $("run").disabled = false;
+    $("run").textContent = "Run council";
+  }
+});
+
+$("download").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lastMarkdown], { type: "text/markdown" }));
+  a.download = "report.md";
+  a.click();
+});
+
+fetch("/api/config").then((r) => r.json()).then((cfg) => {
+  const chip = (role, x) => `<span class="chip">${role} <b>${esc(x.name || "Judge")}</b> · ${esc(x.provider)}${x.model ? " / " + esc(x.model) : ""}</span>`;
+  $("chips").innerHTML = cfg.reviewers.map((r) => chip("", r)).join("") + chip("", cfg.judge);
+}).catch(() => {});
+</script>
+</body>
+</html>

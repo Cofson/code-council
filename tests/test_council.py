@@ -1,0 +1,169 @@
+import json
+import threading
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+from code_council.cli import main
+from code_council.council import (
+    Agent,
+    Council,
+    load_council,
+    number_lines,
+    parse_review,
+    unified_diff,
+)
+from code_council.providers import Provider, ProviderError, make_provider
+
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+OLD = (EXAMPLES / "orders_old.py").read_text()
+NEW = (EXAMPLES / "orders_new.py").read_text()
+QUIET = lambda *_: None  # noqa: E731
+
+
+def mock_council(n=3):
+    p = make_provider("mock", "")
+    return Council(reviewers=[Agent(f"Reviewer {i}", "review", p) for i in range(n)], judge=p, log=QUIET)
+
+
+def test_review_mode_collects_every_reviewer():
+    report = mock_council().review(OLD, "Python")
+    assert report.mode == "review"
+    assert len(report.reviews) == 3
+    assert all(r.findings for r in report.reviews)
+    assert "Fix first" in report.judge
+    assert report.verdict == ""
+
+
+def test_diff_mode_has_verdict_and_diff():
+    report = mock_council().compare(OLD, NEW, "Python")
+    assert report.mode == "diff"
+    assert report.verdict == "MIXED"
+    assert "VERDICT" not in report.judge
+    assert report.diff.startswith("--- old")
+    assert all(r.verdict == "same" for r in report.reviews)
+    assert all(f.change for r in report.reviews for f in r.findings)
+
+
+def test_identical_versions_rejected():
+    with pytest.raises(ValueError, match="identical"):
+        mock_council().compare(OLD, OLD)
+
+
+def test_empty_and_oversized_input_rejected():
+    with pytest.raises(ValueError, match="No code"):
+        mock_council().review("   ")
+    with pytest.raises(ValueError, match="limit"):
+        mock_council().review("x" * 200_000)
+
+
+def test_number_lines_and_diff():
+    assert number_lines("a\nb").splitlines() == ["1| a", "2| b"]
+    d = unified_diff("a\nb\n", "a\nc\n")
+    assert "-b" in d and "+c" in d
+
+
+def test_parse_review_handles_fences_and_sorts_by_severity():
+    text = "```json\n" + json.dumps({
+        "summary": "ok",
+        "findings": [
+            {"severity": "low", "location": "line 9", "issue": "minor"},
+            {"severity": "CRITICAL", "location": "line 7", "issue": "SQL injection"},
+            {"severity": "weird", "location": "-", "issue": "unknown severity"},
+        ],
+    }) + "\n```"
+    r = parse_review("Sec", text)
+    assert [f.severity for f in r.findings] == ["critical", "low", "info"]
+    assert r.findings[0].issue == "SQL injection"
+
+
+def test_parse_review_falls_back_to_raw_text():
+    r = parse_review("Sec", "I think the code is fine, honestly.")
+    assert len(r.findings) == 1
+    assert r.findings[0].severity == "info"
+    assert "fine" in r.findings[0].issue
+
+
+class Broken(Provider):
+    def complete(self, system, prompt):
+        raise ProviderError("boom")
+
+
+def test_one_failing_reviewer_does_not_sink_the_run():
+    ok = make_provider("mock", "")
+    council = Council(
+        reviewers=[Agent("Good", "r", ok), Agent("Bad", "r", Broken("broken", ""))],
+        judge=ok,
+        log=QUIET,
+    )
+    report = council.review(OLD)
+    errors = {r.agent: r.error for r in report.reviews}
+    assert errors["Bad"] == "boom" and errors["Good"] == ""
+    assert "Fix first" in report.judge
+    assert "_Error: boom_" in report.to_markdown()
+
+
+def test_load_config():
+    council = load_council(EXAMPLES / "agents.mock.toml", log=QUIET)
+    assert [a.name for a in council.reviewers] == ["Correctness", "Security", "Maintainability"]
+    real = load_council(EXAMPLES / "agents.toml", log=QUIET)
+    assert len(real.reviewers) == 4 and real.max_workers == 4
+
+
+def test_unknown_provider():
+    with pytest.raises(ProviderError):
+        make_provider("nope", "x")
+
+
+def test_missing_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(ProviderError, match="ANTHROPIC_API_KEY"):
+        make_provider("anthropic", "m").complete("s", "p")
+
+
+def test_cli_review_and_diff(tmp_path):
+    cfg = str(EXAMPLES / "agents.mock.toml")
+    assert main(["review", str(EXAMPLES / "orders_old.py"), "--config", cfg, "--out", str(tmp_path / "r")]) == 0
+    assert (tmp_path / "r" / "report.md").read_text().startswith("# Code review")
+    assert main(["diff", str(EXAMPLES / "orders_old.py"), str(EXAMPLES / "orders_new.py"),
+                 "--config", cfg, "--out", str(tmp_path / "d")]) == 0
+    data = json.loads((tmp_path / "d" / "report.json").read_text())
+    assert data["mode"] == "diff" and data["verdict"] == "MIXED"
+
+
+def test_cli_missing_file(tmp_path):
+    assert main(["review", str(tmp_path / "nope.py"), "--config", str(EXAMPLES / "agents.mock.toml")]) == 2
+
+
+def test_web_server_end_to_end():
+    from http.server import ThreadingHTTPServer
+
+    from code_council.server import make_handler
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(EXAMPLES / "agents.mock.toml"))
+    port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        page = urllib.request.urlopen(base + "/").read().decode()
+        assert "code-council" in page
+        cfg = json.loads(urllib.request.urlopen(base + "/api/config").read())
+        assert len(cfg["reviewers"]) == 3
+
+        def post(body):
+            req = urllib.request.Request(base + "/api/review", data=json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json"})
+            return json.loads(urllib.request.urlopen(req).read())
+
+        out = post({"mode": "diff", "old": OLD, "new": NEW})
+        assert out["verdict"] == "MIXED" and out["markdown"].startswith("# Change review")
+        out = post({"mode": "review", "code": OLD})
+        assert out["mode"] == "review" and len(out["reviews"]) == 3
+
+        req = urllib.request.Request(base + "/api/review", data=json.dumps({"mode": "review", "code": ""}).encode())
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req)
+        assert e.value.code == 400
+    finally:
+        httpd.shutdown()

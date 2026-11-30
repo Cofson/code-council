@@ -1,0 +1,116 @@
+# code-council
+
+Multi-agent code review. Several LLM reviewers read your code, each from its own angle, and a judge merges what they found into one prioritised report. It has two modes:
+
+- **Review:** paste code (a function, a file, several files) and get improvement suggestions based on established best practices.
+- **Compare:** paste an old and a new version and find out what got better, what got worse, and what new problems the change introduced.
+
+It runs as a CLI or a local web UI. It only gives suggestions and never changes your code.
+
+Sibling project: [spec-council](https://github.com/cofson/spec-council) does the same for specifications. code-council is for code only.
+
+```mermaid
+flowchart LR
+    A[Code<br/>or old + new version] --> R1[Correctness]
+    A --> R2[Security]
+    A --> R3[Maintainability]
+    A --> R4[Performance]
+    R1 & R2 & R3 & R4 --> J[Judge<br/>merges, de-duplicates, ranks]
+    J --> O[Report<br/>fix first · disagreements · nice to have]
+```
+
+## Why several reviewers
+
+One model asked to "review this code" tends to give a generic, evenly weighted list. Reviewers with narrow roles go deeper in their own area, and they sometimes disagree, for example security against simplicity or performance against readability. The judge shows those conflicts openly instead of hiding them in an average. You can also mix providers, so one model's blind spots get caught by another.
+
+## Features
+
+- **Configurable reviewers.** Each one is defined in TOML: name, role in plain words, provider and model. Add, remove or rewrite roles freely.
+- **Several providers.** Anthropic, OpenAI and Gemini, mixed in one council, called over plain HTTP. No SDKs and no runtime dependencies.
+- **Structured findings.** Every finding has a severity, a location (line or symbol), the issue, a suggestion and an optional fix snippet. Findings are sorted by severity.
+- **Diff mode.** Findings are labelled `improved`, `regressed`, `new` or `unchanged`, and the run ends with a verdict: better, worse, mixed or same.
+- **Parallel reviewers.** All reviewers run at the same time.
+- **Fault tolerant.** If one reviewer fails (bad key, timeout), the rest still report and the error is shown.
+- **Local web UI.** Paste code, read the report, download it as Markdown. API keys stay on the server side.
+- **Offline mode.** A mock provider runs the whole flow without API keys, for demos and tests.
+
+## Quick start
+
+```bash
+git clone https://github.com/cofson/code-council
+cd code-council
+pip install -e .
+
+# Offline demo, no API keys (placeholder output)
+code-council serve --config examples/agents.mock.toml
+# open http://127.0.0.1:8765
+```
+
+With real models:
+
+```bash
+export ANTHROPIC_API_KEY=...
+export OPENAI_API_KEY=...
+export GEMINI_API_KEY=...
+
+code-council serve --config examples/agents.toml
+
+# or from the command line
+code-council review src/app.py src/db.py --config examples/agents.toml
+code-council diff examples/orders_old.py examples/orders_new.py --config examples/agents.toml
+```
+
+CLI runs write `runs/<timestamp>/report.md` and `report.json`.
+
+The `examples/orders_*.py` pair is a small refactor to try diff mode on. The old version builds SQL by string concatenation and the new one uses a parameterised query.
+
+![Web UI in compare mode, offline mock provider](docs/ui-diff-mock.png)
+
+*The screenshot uses the offline mock provider, so the review text is placeholder output.*
+
+## Config
+
+```toml
+[run]
+parallel = 4
+
+[[reviewers]]
+name = "Correctness"
+role = "Find bugs, wrong logic, unhandled edge cases, error handling gaps and race conditions."
+provider = "anthropic"
+model = "claude-sonnet-4-5"
+
+[[reviewers]]
+name = "Security"
+role = "Find security issues. Think like an attacker."
+provider = "openai"
+model = "gpt-4o"
+
+[judge]
+provider = "anthropic"
+model = "claude-sonnet-4-5"
+```
+
+Model names change often. Use the ones your accounts have access to.
+
+## Limits
+
+- **Context, not repository.** The reviewers see only the code you paste. They can't follow imports or run the code, so a finding about something defined elsewhere may be wrong. The input limit is 120,000 characters per run.
+- **LLM findings are suggestions.** They can be wrong or miss things. Treat the report as a reviewer's opinion, not a verdict, and keep your tests and human review.
+- **Cost.** Each run makes one call per reviewer plus one for the judge.
+- **Tested with the mock provider.** The test suite covers the full flow, the CLI and the web API offline. The real provider classes are the same as in spec-council.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+```
+
+## How this was built
+
+Directed by Filip Dimitrijević (scope, priorities, review) and built with AI assistance (Claude).
+
+## License
+
+[MIT](LICENSE)

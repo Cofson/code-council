@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "code-council"
+version = "0.1.0"
+description = "Multi-agent code review. Several LLM reviewers, one merged report. Review mode and diff mode, CLI and local web UI."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Filip Dimitrijević" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+code-council = "code_council.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+code_council = ["web/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

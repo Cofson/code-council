@@ -1,0 +1,18 @@
+# Offline demo: no API keys needed. Output is placeholder text.
+[[reviewers]]
+name = "Correctness"
+role = "Find bugs and unhandled edge cases."
+provider = "mock"
+
+[[reviewers]]
+name = "Security"
+role = "Find security issues."
+provider = "mock"
+
+[[reviewers]]
+name = "Maintainability"
+role = "Judge readability and structure."
+provider = "mock"
+
+[judge]
+provider = "mock"
