@@ -60,13 +60,16 @@ Answer with JSON only, no prose around it:
 
 Use "improved" for things the new version fixed, "regressed" for things it
 made worse, "new" for problems introduced in new code, and "unchanged" for
-problems that exist in both. Do not invent problems."""
+problems that exist in both. Look at the whole new version, including parts
+the diff did not touch: problems that survived the change matter most.
+Rate severity by real impact; style and type hints are rarely above "low".
+Stay strictly within your role. Do not invent problems."""
 
 JUDGE_SYSTEM = """You are the judge of a code review council.
 You receive the code and the JSON findings of several reviewers.
 Write a short Markdown report for the developer:
 
-{verdict_line}## Summary
+## Summary
 Two or three sentences on the overall state of the code.
 
 ## Fix first
@@ -82,10 +85,35 @@ Short bullets for low-priority suggestions.
 
 Do not add issues no reviewer raised. Be concise."""
 
-DIFF_VERDICT_LINE = (
-    'Start with exactly one line: "VERDICT: BETTER", "VERDICT: WORSE", '
-    '"VERDICT: MIXED" or "VERDICT: SAME" for the new version compared to the old.\n\n'
-)
+JUDGE_DIFF_SYSTEM = """You are the judge of a code review council.
+You receive the NEW version of some code, the diff from the OLD version,
+and the JSON findings of several reviewers. Each finding has a "change"
+label: improved, regressed, new or unchanged.
+Write a short Markdown report for the developer:
+
+Start with exactly one line: "VERDICT: BETTER", "VERDICT: WORSE",
+"VERDICT: MIXED" or "VERDICT: SAME" for the new version compared to the old.
+
+## Summary
+Two or three sentences on what the change did.
+
+## What improved
+Short bullets for findings labelled "improved", merged across reviewers.
+These are already fixed. Never repeat them in the next section.
+
+## Still to fix
+A numbered list of problems that remain in the NEW version: findings labelled
+regressed, new or unchanged, merged and most severe first, with locations.
+If there are none, write "Nothing left from the reviewers."
+
+## Disagreements
+Where reviewers contradict each other, say so and give your call.
+Omit this section if there are none.
+
+## Nice to have
+Short bullets for low-priority suggestions for the new version.
+
+Do not add issues no reviewer raised. Be concise."""
 
 VERDICT_RE = re.compile(r"VERDICT:\s*(BETTER|WORSE|MIXED|SAME)", re.IGNORECASE)
 MAX_CHARS = 120_000
@@ -293,7 +321,7 @@ class Council:
               "findings": [asdict(f) for f in r.findings]} for r in usable],
             indent=1,
         )
-        system = JUDGE_SYSTEM.format(verdict_line=DIFF_VERDICT_LINE if diff_mode else "")
+        system = JUDGE_DIFF_SYSTEM if diff_mode else JUDGE_SYSTEM
         prompt = f"{context}\n\n<reviews>\n{payload}\n</reviews>"
         self.log("Judge is merging the reviews")
         try:

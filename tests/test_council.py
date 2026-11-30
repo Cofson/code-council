@@ -41,6 +41,7 @@ def test_diff_mode_has_verdict_and_diff():
     assert report.mode == "diff"
     assert report.verdict == "MIXED"
     assert "VERDICT" not in report.judge
+    assert "Still to fix" in report.judge and "Fix first" not in report.judge
     assert report.diff.startswith("--- old")
     assert all(r.verdict == "same" for r in report.reviews)
     assert all(f.change for r in report.reviews for f in r.findings)

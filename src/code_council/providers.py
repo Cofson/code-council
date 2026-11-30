@@ -141,7 +141,12 @@ class MockProvider(Provider):
                 "1. Handle errors explicitly instead of failing silently.",
             ]
             if diff_mode:
-                lines = ["VERDICT: MIXED", ""] + lines
+                lines = [
+                    "VERDICT: MIXED", "",
+                    "## Summary", "Mock judge: placeholder diff report.", "",
+                    "## What improved", "- Example improvement.", "",
+                    "## Still to fix", "1. Example remaining issue.",
+                ]
             return "\n".join(lines)
 
         name = system.split("You are ", 1)[1].split(",", 1)[0] if "You are " in system else "Reviewer"

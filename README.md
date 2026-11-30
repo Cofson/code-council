@@ -89,6 +89,8 @@ The `examples/orders_*.py` pair is a small refactor to try diff mode on. The old
 
 *The screenshot uses the offline mock provider, so the review text is placeholder output.*
 
+**Real output:** [docs/example-report-ollama.md](docs/example-report-ollama.md) is an unedited report from a free local model (Qwen2.5-Coder through Ollama) on this example. All three reviewers flagged the SQL injection as critical and the verdict was correct. The run also exposed two weaknesses, which are kept in the file on purpose. The judge mixed already-fixed issues into its to-do list, which led to a rewrite of the diff-mode judge prompt. And no reviewer noticed that `apply_discount` never checks that the percentage is between 0 and 100, a reminder that the report is an opinion, not a guarantee.
+
 ## Config
 
 ```toml
