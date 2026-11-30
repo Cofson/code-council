@@ -167,3 +167,38 @@ def test_web_server_end_to_end():
         assert e.value.code == 400
     finally:
         httpd.shutdown()
+
+
+def test_ollama_provider_against_fake_server(monkeypatch):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    seen = {}
+
+    class Fake(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            seen.update(body)
+            out = json.dumps({"message": {"role": "assistant", "content": '{"summary":"ok","findings":[]}'}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    monkeypatch.setenv("OLLAMA_HOST", f"127.0.0.1:{httpd.server_address[1]}")
+    try:
+        agent = Agent("Correctness", "bugs", make_provider("ollama", "qwen2.5-coder:7b"))
+        r = agent.review_code("print(1)")
+        assert r.summary == "ok" and r.findings == [] and not r.error
+        assert seen["model"] == "qwen2.5-coder:7b" and seen["stream"] is False
+    finally:
+        httpd.shutdown()
+
+
+def test_free_configs_load():
+    assert load_council(EXAMPLES / "agents.ollama.toml", log=QUIET).max_workers == 1
+    assert load_council(EXAMPLES / "agents.gemini-free.toml", log=QUIET).reviewers[0].provider.name == "gemini"

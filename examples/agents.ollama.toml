@@ -1,0 +1,31 @@
+# Free and local: runs on your own machine through Ollama. No API keys.
+# 1. Install Ollama: https://ollama.com
+# 2. ollama pull qwen2.5-coder:32b   (about 20 GB; needs a GPU with ~24 GB VRAM)
+#    Smaller GPU? Use qwen2.5-coder:14b or qwen2.5-coder:7b and change "model" below.
+# 3. code-council serve --config examples/agents.ollama.toml
+#
+# Reviewers run one after another (parallel = 1) so a single GPU isn't overloaded.
+[run]
+parallel = 1
+
+[[reviewers]]
+name = "Correctness"
+role = "Find bugs, wrong logic, unhandled edge cases, error handling gaps and race conditions."
+provider = "ollama"
+model = "qwen2.5-coder:32b"
+
+[[reviewers]]
+name = "Security"
+role = "Find security issues: injection, unsafe input handling, secrets in code, auth mistakes. Think like an attacker."
+provider = "ollama"
+model = "qwen2.5-coder:32b"
+
+[[reviewers]]
+name = "Maintainability"
+role = "Judge readability, naming, structure, duplication, testability and idiomatic use of the language."
+provider = "ollama"
+model = "qwen2.5-coder:32b"
+
+[judge]
+provider = "ollama"
+model = "qwen2.5-coder:32b"

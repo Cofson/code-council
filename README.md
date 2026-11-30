@@ -26,7 +26,7 @@ One model asked to "review this code" tends to give a generic, evenly weighted l
 ## Features
 
 - **Configurable reviewers.** Each one is defined in TOML: name, role in plain words, provider and model. Add, remove or rewrite roles freely.
-- **Several providers.** Anthropic, OpenAI and Gemini, mixed in one council, called over plain HTTP. No SDKs and no runtime dependencies.
+- **Several providers.** Anthropic, OpenAI, Gemini and local models through Ollama, mixed in one council, called over plain HTTP. No SDKs and no runtime dependencies.
 - **Structured findings.** Every finding has a severity, a location (line or symbol), the issue, a suggestion and an optional fix snippet. Findings are sorted by severity.
 - **Diff mode.** Findings are labelled `improved`, `regressed`, `new` or `unchanged`, and the run ends with a verdict: better, worse, mixed or same.
 - **Parallel reviewers.** All reviewers run at the same time.
@@ -45,6 +45,27 @@ pip install -e .
 code-council serve --config examples/agents.mock.toml
 # open http://127.0.0.1:8765
 ```
+
+### Free options
+
+**Local with Ollama.** Free, no API key, and the code never leaves your machine:
+
+```bash
+# install Ollama from https://ollama.com, then:
+ollama pull qwen2.5-coder:32b      # ~20 GB, needs ~24 GB VRAM; use :14b or :7b on smaller GPUs
+code-council serve --config examples/agents.ollama.toml
+```
+
+**Gemini free tier.** Get a free key at aistudio.google.com:
+
+```bash
+export GEMINI_API_KEY=...
+code-council serve --config examples/agents.gemini-free.toml
+```
+
+Both configs run reviewers one after another, which suits a single GPU and free-tier rate limits.
+
+### Paid APIs
 
 With real models:
 

@@ -96,6 +96,33 @@ class GeminiProvider(Provider):
         return "".join(p.get("text", "") for p in parts)
 
 
+class OllamaProvider(Provider):
+    """Local models through Ollama (https://ollama.com). Free, no API key, code stays on your machine.
+
+    Set OLLAMA_HOST to use a server other than http://localhost:11434.
+    """
+
+    def complete(self, system: str, prompt: str) -> str:
+        host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+        if not host.startswith("http"):
+            host = "http://" + host
+        data = _post_json(
+            f"{host}/api/chat",
+            {
+                "model": self.model,
+                "stream": False,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
+                ],
+                "options": {"num_ctx": 16384},
+            },
+            {},
+            timeout=600,
+        )
+        return data.get("message", {}).get("content", "")
+
+
 class MockProvider(Provider):
     """Offline provider for demos and tests. Deterministic, no network.
 
@@ -145,6 +172,7 @@ PROVIDERS = {
     "anthropic": AnthropicProvider,
     "openai": OpenAIProvider,
     "gemini": GeminiProvider,
+    "ollama": OllamaProvider,
     "mock": MockProvider,
 }
 
