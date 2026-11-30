@@ -26,3 +26,8 @@ model = "gemini-2.0-flash"
 [judge]
 provider = "gemini"
 model = "gemini-2.0-flash"
+
+# Fact-check pass after the judge: removes technically wrong suggestions.
+# Uses the judge model unless provider/model are set. Set enabled = false to skip it.
+[verify]
+enabled = true

@@ -36,6 +36,8 @@ def make_handler(config_path: Path):
                         for a in council.reviewers
                     ],
                     "judge": {"provider": council.judge.name, "model": council.judge.model},
+                    "verifier": ({"provider": council.verifier.name, "model": council.verifier.model}
+                                 if council.verifier else None),
                 })
             else:
                 self._json(404, {"error": "Not found"})

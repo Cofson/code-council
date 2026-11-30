@@ -131,6 +131,9 @@ class MockProvider(Provider):
     """
 
     def complete(self, system: str, prompt: str) -> str:
+        if "You are the fact-checker" in system:
+            draft = prompt.split("<draft_report>\n", 1)[-1].rsplit("\n</draft_report>", 1)[0]
+            return draft + "\n\n## Removed by fact-check\n- Mock: nothing was actually checked."
         if "You are the judge" in system:
             diff_mode = "<diff>" in prompt
             lines = [

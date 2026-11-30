@@ -16,3 +16,6 @@ provider = "mock"
 
 [judge]
 provider = "mock"
+
+[verify]
+enabled = true

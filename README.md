@@ -16,7 +16,8 @@ flowchart LR
     A --> R3[Maintainability]
     A --> R4[Performance]
     R1 & R2 & R3 & R4 --> J[Judge<br/>merges, de-duplicates, ranks]
-    J --> O[Report<br/>fix first · disagreements · nice to have]
+    J --> V[Fact-check<br/>removes wrong suggestions]
+    V --> O[Report<br/>fix first · disagreements · nice to have]
 ```
 
 ## Why several reviewers
@@ -28,6 +29,7 @@ One model asked to "review this code" tends to give a generic, evenly weighted l
 - **Configurable reviewers.** Each one is defined in TOML: name, role in plain words, provider and model. Add, remove or rewrite roles freely.
 - **Several providers.** Anthropic, OpenAI, Gemini and local models through Ollama, mixed in one council, called over plain HTTP. No SDKs and no runtime dependencies.
 - **Structured findings.** Every finding has a severity, a location (line or symbol), the issue, a suggestion and an optional fix snippet. Findings are sorted by severity.
+- **Fact-check pass.** After the judge, a separate step checks every suggestion against how the language and its libraries actually behave. It removes advice that is wrong, that touches things outside the code (database schema, public API) without a real bug, or that is already done, and it lists what it removed and why. It can be turned off in the config.
 - **Diff mode.** Findings are labelled `improved`, `regressed`, `new` or `unchanged`, and the run ends with a verdict: better, worse, mixed or same.
 - **Parallel reviewers.** All reviewers run at the same time.
 - **Fault tolerant.** If one reviewer fails (bad key, timeout), the rest still report and the error is shown.
@@ -92,7 +94,7 @@ The `examples/orders_*.py` pair is a small refactor to try diff mode on. The old
 **Real output, unedited, before and after a fix:**
 
 - [First run](docs/example-report-ollama-before.md). All three reviewers flagged the SQL injection as critical and the verdict was right. But the judge listed already-fixed issues as things to fix, and no reviewer noticed that `apply_discount` still doesn't validate its input.
-- [After rewriting the diff-mode judge prompt](docs/example-report-ollama-after.md). The report now separates **What improved** from **Still to fix**, and the `apply_discount` check is caught. Two weak suggestions remain and are kept on purpose: renaming the SELECT columns is not useful, and the tip to use `with sqlite3.connect(...)` instead of `closing(...)` is wrong, because a sqlite3 connection used as a context manager commits or rolls back but does not close.
+- [After rewriting the diff-mode judge prompt](docs/example-report-ollama-after.md). The report now separates **What improved** from **Still to fix**, and the `apply_discount` check is caught. Two weak suggestions remained: renaming the SELECT columns is not useful, and the tip to use `with sqlite3.connect(...)` instead of `closing(...)` is wrong, because a sqlite3 connection used as a context manager commits or rolls back but does not close. These led to the **fact-check pass** and stricter reviewer rules (no renaming of things defined outside the code, no fix unless it is known to be correct). The reports are kept unedited as a record of the problems these changes address.
 
 Treat the report as a reviewer's opinion, not a guarantee. Larger models and mixed providers catch more.
 

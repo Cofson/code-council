@@ -203,3 +203,43 @@ def test_ollama_provider_against_fake_server(monkeypatch):
 def test_free_configs_load():
     assert load_council(EXAMPLES / "agents.ollama.toml", log=QUIET).max_workers == 1
     assert load_council(EXAMPLES / "agents.gemini-free.toml", log=QUIET).reviewers[0].provider.name == "gemini"
+
+
+def test_fact_check_runs_and_keeps_verdict():
+    council = load_council(EXAMPLES / "agents.mock.toml", log=QUIET)
+    assert council.verifier is not None
+    report = council.compare(OLD, NEW)
+    assert report.fact_checked and report.verdict == "MIXED"
+    assert "Removed by fact-check" in report.judge
+    md = report.to_markdown()
+    assert "fact-checked" in md and "raw, before fact-check" in md
+
+
+def test_fact_check_failure_falls_back_to_judge_report():
+    ok = make_provider("mock", "")
+    council = Council(reviewers=[Agent("A", "r", ok)], judge=ok,
+                      verifier=Broken("broken", ""), log=QUIET)
+    report = council.compare(OLD, NEW)
+    assert not report.fact_checked and report.verdict == "MIXED"
+    assert "Still to fix" in report.judge
+
+
+class DropsVerdict(Provider):
+    def complete(self, system, prompt):
+        return "## Summary\nverdict line lost"
+
+
+def test_fact_check_that_drops_verdict_is_ignored():
+    ok = make_provider("mock", "")
+    council = Council(reviewers=[Agent("A", "r", ok)], judge=ok,
+                      verifier=DropsVerdict("x", ""), log=QUIET)
+    report = council.compare(OLD, NEW)
+    assert report.verdict == "MIXED" and not report.fact_checked
+
+
+def test_fact_check_can_be_disabled(tmp_path):
+    cfg = tmp_path / "c.toml"
+    cfg.write_text('[[reviewers]]\nname="A"\nrole="r"\nprovider="mock"\n[verify]\nenabled=false\n')
+    council = load_council(cfg, log=QUIET)
+    assert council.verifier is None
+    assert not council.review(OLD).fact_checked

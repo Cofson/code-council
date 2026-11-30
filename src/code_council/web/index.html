@@ -195,9 +195,11 @@ function show(data) {
   lastMarkdown = data.markdown || "";
   $("verdict").innerHTML = data.verdict
     ? `<span class="verdict v-${esc(data.verdict)}">NEW VERSION: ${esc(data.verdict)}</span>` : "";
+  if (data.fact_checked) $("verdict").innerHTML += ` <span class="verdict v-SAME">FACT-CHECKED</span>`;
   $("judge").innerHTML = md(data.judge);
   $("diffbox").innerHTML = renderDiff(data.diff);
-  $("reviewers").innerHTML = `<h3 class="meta">Reviewer details</h3>` + data.reviews.map(renderReview).join("");
+  const head = data.fact_checked ? "Reviewer details (raw, before fact-check)" : "Reviewer details";
+  $("reviewers").innerHTML = `<h3 class="meta">${head}</h3>` + data.reviews.map(renderReview).join("");
   $("results").style.display = "block";
   $("results").scrollIntoView({ behavior: "smooth" });
 }
@@ -240,8 +242,9 @@ $("download").addEventListener("click", () => {
 });
 
 fetch("/api/config").then((r) => r.json()).then((cfg) => {
-  const chip = (role, x) => `<span class="chip">${role} <b>${esc(x.name || "Judge")}</b> · ${esc(x.provider)}${x.model ? " / " + esc(x.model) : ""}</span>`;
-  $("chips").innerHTML = cfg.reviewers.map((r) => chip("", r)).join("") + chip("", cfg.judge);
+  const chip = (role, x) => `<span class="chip"><b>${esc(x.name || role)}</b> · ${esc(x.provider)}${x.model ? " / " + esc(x.model) : ""}</span>`;
+  $("chips").innerHTML = cfg.reviewers.map((r) => chip("", r)).join("") + chip("Judge", cfg.judge)
+    + (cfg.verifier ? chip("Fact-check", cfg.verifier) : "");
 }).catch(() => {});
 </script>
 </body>

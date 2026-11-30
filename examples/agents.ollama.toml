@@ -29,3 +29,8 @@ model = "qwen2.5-coder:32b"
 [judge]
 provider = "ollama"
 model = "qwen2.5-coder:32b"
+
+# Fact-check pass after the judge: removes technically wrong suggestions.
+# Uses the judge model unless provider/model are set. Set enabled = false to skip it.
+[verify]
+enabled = true

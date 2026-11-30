@@ -39,7 +39,11 @@ Answer with JSON only, no prose around it:
                 "fix": "optional short code snippet"}}]}}
 
 Only report things that matter. If the code is fine from your angle,
-return an empty findings list. Do not invent problems."""
+return an empty findings list. Do not invent problems.
+Only suggest a change if you are confident it is technically correct for this
+language and its standard library; a wrong suggestion is worse than none.
+Do not suggest renaming things defined outside this code (database columns,
+API fields, config keys, environment variables) unless that is a real bug."""
 
 DIFF_SYSTEM = """You are {name}, a reviewer on a code review council.
 Your role: {role}
@@ -63,7 +67,11 @@ made worse, "new" for problems introduced in new code, and "unchanged" for
 problems that exist in both. Look at the whole new version, including parts
 the diff did not touch: problems that survived the change matter most.
 Rate severity by real impact; style and type hints are rarely above "low".
-Stay strictly within your role. Do not invent problems."""
+Stay strictly within your role. Do not invent problems.
+Only suggest a change if you are confident it is technically correct for this
+language and its standard library; a wrong suggestion is worse than none.
+Do not suggest renaming things defined outside this code (database columns,
+API fields, config keys, environment variables) unless that is a real bug."""
 
 JUDGE_SYSTEM = """You are the judge of a code review council.
 You receive the code and the JSON findings of several reviewers.
@@ -115,6 +123,22 @@ Short bullets for low-priority suggestions for the new version.
 
 Do not add issues no reviewer raised. Be concise."""
 
+VERIFY_SYSTEM = """You are the fact-checker of a code review council.
+You receive the code and the judge's draft report.
+
+Check every suggestion and fix in the draft against the code and against how
+the language, its standard library and the named APIs actually behave.
+Remove a suggestion if it is:
+- technically wrong (it would not do what it claims, or it would add a bug),
+- a change to something defined outside this code (database schema, public
+  API, config keys) without a real bug behind it,
+- already done in the code.
+
+Keep everything else exactly as written. Do not add new issues.
+Return the corrected report in the same Markdown format{verdict_note}.
+At the end add a section "## Removed by fact-check" with one bullet per removed
+suggestion and a one-line reason. Omit that section if nothing was removed."""
+
 VERDICT_RE = re.compile(r"VERDICT:\s*(BETTER|WORSE|MIXED|SAME)", re.IGNORECASE)
 MAX_CHARS = 120_000
 
@@ -146,6 +170,7 @@ class Report:
     judge: str
     verdict: str = ""
     diff: str = ""
+    fact_checked: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -155,7 +180,10 @@ class Report:
         out = [f"# {title}", ""]
         if self.verdict:
             out += [f"**Verdict:** new version is {self.verdict.lower()}", ""]
-        out += [self.judge.strip(), "", "---", "", "# Reviewer details", ""]
+        if self.fact_checked:
+            out += ["_This report was fact-checked: each suggestion was checked for technical correctness, and wrong ones were removed._", ""]
+        details = "# Reviewer details (raw, before fact-check)" if self.fact_checked else "# Reviewer details"
+        out += [self.judge.strip(), "", "---", "", details, ""]
         for r in self.reviews:
             out.append(f"## {r.agent}")
             if r.error:
@@ -281,14 +309,17 @@ class Council:
     reviewers: list[Agent]
     judge: Provider
     max_workers: int = 4
+    verifier: Provider | None = None
     log: callable = field(default=print, repr=False)
 
     def review(self, code: str, language: str = "") -> Report:
         _check_size(code)
         self.log(f"Reviewing with {len(self.reviewers)} reviewers")
         reviews = self._parallel(lambda a: a.review_code(code, language))
-        judge = self._judge(f"<code>\n{number_lines(code)}\n</code>", reviews, diff_mode=False)
-        return Report(mode="review", reviews=reviews, judge=judge)
+        context = f"<code>\n{number_lines(code)}\n</code>"
+        judge = self._judge(context, reviews, diff_mode=False)
+        judge, checked = self._verify(context, judge, diff_mode=False)
+        return Report(mode="review", reviews=reviews, judge=judge, fact_checked=checked)
 
     def compare(self, old: str, new: str, language: str = "") -> Report:
         _check_size(old + new)
@@ -299,10 +330,12 @@ class Council:
         reviews = self._parallel(lambda a: a.review_change(old, new, diff, language))
         context = f"<new>\n{number_lines(new)}\n</new>\n\n<diff>\n{diff}\n</diff>"
         judge = self._judge(context, reviews, diff_mode=True)
+        judge, checked = self._verify(context, judge, diff_mode=True)
         m = VERDICT_RE.search(judge)
         verdict = m.group(1).upper() if m else ""
         judge = VERDICT_RE.sub("", judge, count=1).strip() if m else judge
-        return Report(mode="diff", reviews=reviews, judge=judge, verdict=verdict, diff=diff)
+        return Report(mode="diff", reviews=reviews, judge=judge, verdict=verdict, diff=diff,
+                      fact_checked=checked)
 
     def _parallel(self, fn) -> list[Review]:
         with ThreadPoolExecutor(max_workers=self.max_workers) as pool:
@@ -311,6 +344,24 @@ class Council:
             status = f"error: {r.error}" if r.error else f"{len(r.findings)} finding(s)"
             self.log(f"  {r.agent}: {status}")
         return reviews
+
+    def _verify(self, context: str, draft: str, diff_mode: bool) -> tuple[str, bool]:
+        """Second pass that removes technically wrong suggestions from the judge's report."""
+        if self.verifier is None or draft.startswith(("All reviewers failed", "The judge failed")):
+            return draft, False
+        note = ' and keep its first "VERDICT:" line unchanged' if diff_mode else ""
+        self.log("Fact-checking the report")
+        try:
+            checked = self.verifier.complete(
+                VERIFY_SYSTEM.format(verdict_note=note),
+                f"{context}\n\n<draft_report>\n{draft}\n</draft_report>",
+            ).strip()
+        except ProviderError as e:
+            self.log(f"  fact-check failed: {e}")
+            return draft, False
+        if not checked or (diff_mode and VERDICT_RE.search(draft) and not VERDICT_RE.search(checked)):
+            return draft, False  # keep the judge's version rather than lose the verdict
+        return checked, True
 
     def _judge(self, context: str, reviews: list[Review], diff_mode: bool) -> str:
         usable = [r for r in reviews if not r.error]
@@ -358,4 +409,9 @@ def load_council(config_path: Path, log=print) -> Council:
         j.get("model", reviewers[0].provider.model),
     )
     run = cfg.get("run", {})
-    return Council(reviewers=reviewers, judge=judge, max_workers=run.get("parallel", 4), log=log)
+    v = cfg.get("verify", {})
+    verifier = None
+    if v.get("enabled", True):
+        verifier = make_provider(v.get("provider", judge.name), v.get("model", judge.model))
+    return Council(reviewers=reviewers, judge=judge, max_workers=run.get("parallel", 4),
+                   verifier=verifier, log=log)
