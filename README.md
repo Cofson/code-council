@@ -89,12 +89,13 @@ The `examples/orders_*.py` pair is a small refactor to try diff mode on. The old
 
 ![code-council comparing two versions with a free local model](docs/ui-diff-ollama-top.jpg)
 
-*A real run in compare mode: three reviewers and a judge on Qwen2.5-Coder 32B through Ollama, on a MacBook, at no cost. [Full-page screenshot](docs/ui-diff-ollama.jpg).*
+*A real run in compare mode: three reviewers, a judge and a fact-check pass on Qwen2.5-Coder 32B through Ollama, on a MacBook, at no cost. [Full-page screenshot](docs/ui-diff-ollama.jpg).*
 
-**Real output, unedited, before and after a fix:**
+**Real output, unedited, across three iterations:**
 
 - [First run](docs/example-report-ollama-before.md). All three reviewers flagged the SQL injection as critical and the verdict was right. But the judge listed already-fixed issues as things to fix, and no reviewer noticed that `apply_discount` still doesn't validate its input.
 - [After rewriting the diff-mode judge prompt](docs/example-report-ollama-after.md). The report now separates **What improved** from **Still to fix**, and the `apply_discount` check is caught. Two weak suggestions remained: renaming the SELECT columns is not useful, and the tip to use `with sqlite3.connect(...)` instead of `closing(...)` is wrong, because a sqlite3 connection used as a context manager commits or rolls back but does not close. These led to the **fact-check pass** and stricter reviewer rules (no renaming of things defined outside the code, no fix unless it is known to be correct). The reports are kept unedited as a record of the problems these changes address.
+- [With stricter reviewers and the fact-check pass](docs/example-report-ollama-factcheck.md). Both wrong suggestions are gone, and "Still to fix" holds only the one real remaining issue: `apply_discount` doesn't reject negative prices or percentages over 100. The verdict, *better*, is correct.
 
 Treat the report as a reviewer's opinion, not a guarantee. Larger models and mixed providers catch more.
 

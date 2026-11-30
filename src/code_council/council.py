@@ -89,7 +89,8 @@ Where reviewers contradict each other, say so and give your call.
 Omit this section if there are none.
 
 ## Nice to have
-Short bullets for low-priority suggestions.
+Short bullets for low-priority suggestions that are not already listed under
+"Fix first". Omit this section if there are none.
 
 Do not add issues no reviewer raised. Be concise."""
 
@@ -119,7 +120,8 @@ Where reviewers contradict each other, say so and give your call.
 Omit this section if there are none.
 
 ## Nice to have
-Short bullets for low-priority suggestions for the new version.
+Short bullets for low-priority suggestions for the new version that are not
+already listed under "Still to fix". Omit this section if there are none.
 
 Do not add issues no reviewer raised. Be concise."""
 
@@ -136,8 +138,11 @@ Remove a suggestion if it is:
 
 Keep everything else exactly as written. Do not add new issues.
 Return the corrected report in the same Markdown format{verdict_note}.
-At the end add a section "## Removed by fact-check" with one bullet per removed
-suggestion and a one-line reason. Omit that section if nothing was removed."""
+Only suggestions in the to-do sections ("Fix first", "Still to fix", "Nice to
+have", "Disagreements") can be removed. Never touch "Summary" or "What improved".
+At the end add a section "## Removed by fact-check" with one bullet per
+suggestion you actually deleted from the draft and a one-line reason.
+Omit that section entirely if you removed nothing."""
 
 VERDICT_RE = re.compile(r"VERDICT:\s*(BETTER|WORSE|MIXED|SAME)", re.IGNORECASE)
 MAX_CHARS = 120_000
