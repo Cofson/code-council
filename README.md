@@ -85,11 +85,16 @@ CLI runs write `runs/<timestamp>/report.md` and `report.json`.
 
 The `examples/orders_*.py` pair is a small refactor to try diff mode on. The old version builds SQL by string concatenation and the new one uses a parameterised query.
 
-![Web UI in compare mode, offline mock provider](docs/ui-diff-mock.png)
+![code-council comparing two versions with a free local model](docs/ui-diff-ollama-top.jpg)
 
-*The screenshot uses the offline mock provider, so the review text is placeholder output.*
+*A real run in compare mode: three reviewers and a judge on Qwen2.5-Coder 32B through Ollama, on a MacBook, at no cost. [Full-page screenshot](docs/ui-diff-ollama.jpg).*
 
-**Real output:** [docs/example-report-ollama.md](docs/example-report-ollama.md) is an unedited report from a free local model (Qwen2.5-Coder through Ollama) on this example. All three reviewers flagged the SQL injection as critical and the verdict was correct. The run also exposed two weaknesses, which are kept in the file on purpose. The judge mixed already-fixed issues into its to-do list, which led to a rewrite of the diff-mode judge prompt. And no reviewer noticed that `apply_discount` never checks that the percentage is between 0 and 100, a reminder that the report is an opinion, not a guarantee.
+**Real output, unedited, before and after a fix:**
+
+- [First run](docs/example-report-ollama-before.md). All three reviewers flagged the SQL injection as critical and the verdict was right. But the judge listed already-fixed issues as things to fix, and no reviewer noticed that `apply_discount` still doesn't validate its input.
+- [After rewriting the diff-mode judge prompt](docs/example-report-ollama-after.md). The report now separates **What improved** from **Still to fix**, and the `apply_discount` check is caught. Two weak suggestions remain and are kept on purpose: renaming the SELECT columns is not useful, and the tip to use `with sqlite3.connect(...)` instead of `closing(...)` is wrong, because a sqlite3 connection used as a context manager commits or rolls back but does not close.
+
+Treat the report as a reviewer's opinion, not a guarantee. Larger models and mixed providers catch more.
 
 ## Config
 
@@ -121,7 +126,7 @@ Model names change often. Use the ones your accounts have access to.
 - **Context, not repository.** The reviewers see only the code you paste. They can't follow imports or run the code, so a finding about something defined elsewhere may be wrong. The input limit is 120,000 characters per run.
 - **LLM findings are suggestions.** They can be wrong or miss things. Treat the report as a reviewer's opinion, not a verdict, and keep your tests and human review.
 - **Cost.** Each run makes one call per reviewer plus one for the judge.
-- **Tested with the mock provider.** The test suite covers the full flow, the CLI and the web API offline. The real provider classes are the same as in spec-council.
+- **Testing.** The test suite covers the full flow, the CLI and the web API offline with the mock provider, and the Ollama provider against a fake server. Real runs so far: local Qwen2.5-Coder 32B via Ollama (reports above). The Anthropic, OpenAI and Gemini classes are the same as in spec-council.
 
 ## Development
 

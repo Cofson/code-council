@@ -1,4 +1,4 @@
-> **Real run, unedited.** Compare mode on `examples/orders_old.py` → `examples/orders_new.py`, with three reviewers and a judge on a local Qwen2.5-Coder model through Ollama, on a MacBook. This run used the first version of the judge prompt. It showed that the judge listed already-fixed issues under "Fix first" and that no reviewer caught the missing range check in `apply_discount`. The diff-mode judge prompt was rewritten after this run ("What improved" and "Still to fix" are now separate).
+> **Real run, unedited.** Compare mode on `examples/orders_old.py` → `examples/orders_new.py`, with three reviewers and a judge on a local Qwen2.5-Coder model through Ollama, on a MacBook. This run used the first version of the judge prompt. It showed that the judge listed already-fixed issues under "Fix first" and that no reviewer caught the missing range check in `apply_discount`. The diff-mode judge prompt was rewritten after this run; see [the run after the fix](example-report-ollama-after.md).
 
 # Change review
 
