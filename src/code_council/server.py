@@ -7,6 +7,7 @@ server side; the browser never sees them.
 from __future__ import annotations
 
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
@@ -83,10 +84,16 @@ def make_handler(config_path: Path):
 def serve(config_path: Path, host: str = "127.0.0.1", port: int = 8765) -> None:
     load_council(config_path, log=lambda *_: None)  # fail fast on a bad config
     httpd = ThreadingHTTPServer((host, port), make_handler(config_path))
+    # Ctrl+C must stop the server at once, even while a slow model call is running.
+    httpd.daemon_threads = True
+    httpd.block_on_close = False
     print(f"code-council UI: http://{host}:{port}  (Ctrl+C to stop)")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        pass
-    finally:
+        print("\nStopped.")
         httpd.server_close()
+        # Reviewer calls run in worker threads that Python would otherwise wait
+        # for on exit (a local model can take minutes). Exit right away instead.
+        os._exit(0)
+    httpd.server_close()
