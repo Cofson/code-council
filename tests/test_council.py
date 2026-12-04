@@ -212,7 +212,8 @@ def test_fact_check_runs_and_keeps_verdict():
     assert report.fact_checked and report.verdict == "MIXED"
     assert "Removed by fact-check" in report.judge
     md = report.to_markdown()
-    assert "fact-checked" in md and "raw, before fact-check" in md
+    assert "AI fact-check pass" in md and "raw, before fact-check" in md
+    assert "findings and removals may still be incorrect" in md
 
 
 def test_fact_check_failure_falls_back_to_judge_report():
