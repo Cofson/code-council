@@ -59,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--estimate", action="store_true", help="Estimate cost offline; do not call models")
         p.add_argument("--rates", type=Path, help="TOML prices in USD per million tokens")
         p.add_argument("--output-tokens", type=int, default=1500, help="Assumed output tokens per call")
+        p.add_argument("--history", type=Path, help="Opt-in local SQLite history")
         p.add_argument("--out", type=Path, help="Output folder (default: runs/<timestamp>)")
 
     sv = sub.add_parser("serve", help="Start the local web UI")
@@ -108,6 +109,14 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
 
+    import tomllib
+    from .usage import summarize_usage
+    try:
+        rates = tomllib.loads(args.rates.read_text(encoding="utf-8")) if args.rates else {}
+    except (ValueError, OSError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
     out = args.out or Path("runs") / datetime.now().strftime("%Y%m%d-%H%M%S")
     try:
         council = apply_policy(load_council(args.config), policy)
@@ -124,7 +133,13 @@ def main(argv: list[str] | None = None) -> int:
 
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.md").write_text(report.to_markdown(), encoding="utf-8")
-    (out / "report.json").write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
+    data = report.to_dict()
+    data["usage"] = summarize_usage([a.provider for a in council.reviewers] +
+                                    [council.judge] + ([council.verifier] if council.verifier else []), rates)
+    (out / "report.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    if args.history:
+        from .history import History
+        History(args.history).record(report)
     if report.verdict:
         print(f"\nVerdict: new version is {report.verdict.lower()}")
     print(f"\nDone. Report: {out / 'report.md'}")

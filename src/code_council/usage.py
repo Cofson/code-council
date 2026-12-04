@@ -1,5 +1,7 @@
 """Actual reported token usage; missing counts remain unknown."""
 
+import math
+
 def extract_usage(provider, model, data):
     u = data.get("usage") or {}
     if provider == "anthropic":
@@ -31,6 +33,13 @@ def summarize_usage(providers, rates=None):
             row = dict(entry)
             rate = (rates or {}).get(row["provider"], {}).get(row["model"])
             a, b = row["input_tokens"], row["output_tokens"]
+            if rate:
+                try:
+                    rate = {k: float(rate[k]) for k in ("input", "output")}
+                    if any(not math.isfinite(v) or v < 0 for v in rate.values()):
+                        rate = None
+                except (TypeError, ValueError, KeyError, OverflowError):
+                    rate = None
             row["cost_usd"] = ((a * rate["input"] + b * rate["output"]) / 1_000_000
                                if rate and a is not None and b is not None else None)
             rows.append(row)
