@@ -15,6 +15,9 @@ async def main():
             result = await session.call_tool("review_code", {"code": "print(1)", "language": "Python"})
             assert not result.isError
             assert "Mock judge" in result.content[0].text
+            comparison = await session.call_tool("compare_code", {"old": "print(1)", "new": "print(2)", "language": "Python"})
+            assert not comparison.isError
+            assert "Mock judge" in comparison.content[0].text
 
 if __name__ == "__main__":
     asyncio.run(main())

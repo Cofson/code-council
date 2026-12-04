@@ -31,7 +31,7 @@ One model asked to "review this code" tends to give a generic, evenly weighted l
 - **Structured findings.** Every finding has a severity, a location (line or symbol), the issue, a suggestion and an optional fix snippet. Findings are sorted by severity.
 - **Fact-check pass.** After the judge, a separate step checks every suggestion against how the language and its libraries actually behave. It removes advice that is wrong, that touches things outside the code (database schema, public API) without a real bug, or that is already done, and it lists what it removed and why. It can be turned off in the config.
 - **Diff mode.** Findings are labelled `improved`, `regressed`, `new` or `unchanged`, and the run ends with a verdict: better, worse, mixed or same.
-- **Parallel reviewers.** All reviewers run at the same time.
+- **Parallel reviewers.** Reviewers run concurrently up to the configured parallelism limit.
 - **Fault tolerant.** If one reviewer fails (bad key, timeout), the rest still report and the error is shown.
 - **Local web UI.** Paste code, read the report, download it as Markdown. API keys stay on the server side.
 - **Offline mode.** A mock provider runs the whole flow without API keys, for demos and tests.
@@ -132,8 +132,8 @@ Model names change often. Use the ones your accounts have access to.
 
 - **Context, not repository.** The reviewers see only the code you paste. They can't follow imports or run the code, so a finding about something defined elsewhere may be wrong. The input limit is 120,000 characters per run.
 - **LLM findings are suggestions.** They can be wrong or miss things. Treat the report as a reviewer's opinion, not a verdict, and keep your tests and human review.
-- **Cost.** Each run makes one call per reviewer plus one for the judge.
-- **Testing.** The test suite covers the full flow, the CLI and the web API offline with the mock provider, and the Ollama provider against a fake server. Real runs so far: local Qwen2.5-Coder 32B via Ollama (reports above). The Anthropic, OpenAI and Gemini classes are the same as in spec-council.
+- **Cost.** Each run normally makes one call per reviewer, one for the judge and an optional fact-check call; fallback attempts can add calls.
+- **Testing.** The test suite covers the full flow, the CLI and the web API offline with the mock provider, and the Ollama provider against a fake server. Real runs so far: local Qwen2.5-Coder 32B via Ollama (reports above). The manual live-validation workflow also exercises Ollama on a CPU runner with Qwen2.5-Coder 1.5B. Cloud providers are not covered by that live test.
 
 ## Development
 
