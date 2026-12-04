@@ -1,10 +1,10 @@
 import asyncio
 import sys
 from pathlib import Path
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
 
 async def main():
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
     config = Path(__file__).resolve().parents[1] / "examples" / "agents.mock.toml"
     params = StdioServerParameters(command=sys.executable, args=["-m", "code_council.mcp_server", "--config", str(config)])
     async with stdio_client(params) as (read, write):
