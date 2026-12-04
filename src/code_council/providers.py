@@ -6,7 +6,8 @@ import json
 import os
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from .usage import extract_usage
 
 
 class ProviderError(RuntimeError):
@@ -17,6 +18,10 @@ class ProviderError(RuntimeError):
 class Provider:
     name: str
     model: str
+    usage: list = field(default_factory=list, init=False, repr=False)
+
+    def record_usage(self, data):
+        self.usage.append(extract_usage(self.name, self.model, data))
 
     def complete(self, system: str, prompt: str) -> str:  # pragma: no cover - interface
         raise NotImplementedError
@@ -58,6 +63,7 @@ class AnthropicProvider(Provider):
             },
             {"x-api-key": _key("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01"},
         )
+        self.record_usage(data)
         return "".join(b.get("text", "") for b in data.get("content", []))
 
 
@@ -74,6 +80,7 @@ class OpenAIProvider(Provider):
             },
             {"Authorization": f"Bearer {_key('OPENAI_API_KEY')}"},
         )
+        self.record_usage(data)
         return data["choices"][0]["message"]["content"]
 
 
@@ -92,6 +99,7 @@ class GeminiProvider(Provider):
             },
             {},
         )
+        self.record_usage(data)
         parts = data["candidates"][0]["content"]["parts"]
         return "".join(p.get("text", "") for p in parts)
 
@@ -120,6 +128,7 @@ class OllamaProvider(Provider):
             {},
             timeout=600,
         )
+        self.record_usage(data)
         return data.get("message", {}).get("content", "")
 
 
