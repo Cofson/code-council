@@ -193,3 +193,31 @@ def make_provider(name: str, model: str) -> Provider:
             f"Unknown provider '{name}'. Use one of: {', '.join(sorted(PROVIDERS))}."
         ) from None
     return cls(name=name, model=model)
+
+
+class FallbackProvider(Provider):
+    """Try explicitly configured alternatives only; no implicit data sharing."""
+    def __init__(self, primary, alternatives):
+        super().__init__(primary.name, primary.model)
+        self.chain = (primary, *alternatives)
+
+    def complete(self, system, prompt):
+        failures = []
+        for provider in self.chain:
+            try:
+                result = provider.complete(system, prompt)
+                if not isinstance(result, str) or not result.strip():
+                    raise ProviderError("Empty response")
+                return result
+            except (ProviderError, TimeoutError, KeyError, IndexError, ValueError, TypeError):
+                failures.append(f"{provider.name}/{provider.model}")
+        raise ProviderError("All configured providers failed: " + ", ".join(failures))
+
+
+def configured_provider(name, model, alternatives=()):
+    primary = make_provider(name, model)
+    if not alternatives:
+        return primary
+    if not isinstance(alternatives, list) or len(alternatives) > 4:
+        raise ValueError("fallback must be a list of at most four provider configurations")
+    return FallbackProvider(primary, [make_provider(a["provider"], a.get("model", "")) for a in alternatives])

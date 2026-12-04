@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .providers import Provider, ProviderError, make_provider
+from .providers import Provider, ProviderError, configured_provider
 
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
 
@@ -405,21 +405,21 @@ def load_council(config_path: Path, log=print) -> Council:
         Agent(
             name=a["name"],
             role=a["role"],
-            provider=make_provider(a["provider"], a.get("model", "")),
+            provider=configured_provider(a["provider"], a.get("model", ""), a.get("fallback", [])),
         )
         for a in cfg.get("reviewers", [])
     ]
     if not reviewers:
         raise ValueError("Config needs at least one [[reviewers]] entry.")
     j = cfg.get("judge", {})
-    judge = make_provider(
+    judge = configured_provider(
         j.get("provider", reviewers[0].provider.name),
-        j.get("model", reviewers[0].provider.model),
+        j.get("model", reviewers[0].provider.model), j.get("fallback", []),
     )
     run = cfg.get("run", {})
     v = cfg.get("verify", {})
     verifier = None
     if v.get("enabled", True):
-        verifier = make_provider(v.get("provider", judge.name), v.get("model", judge.model))
+        verifier = configured_provider(v.get("provider", judge.name), v.get("model", judge.model), v.get("fallback", []))
     return Council(reviewers=reviewers, judge=judge, max_workers=run.get("parallel", 4),
                    verifier=verifier, log=log)
