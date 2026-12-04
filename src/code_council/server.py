@@ -17,7 +17,9 @@ from .council import Council, load_council
 MAX_BODY = 300_000
 
 
-def make_handler(config_path: Path):
+def make_handler(config_path: Path, history_path: Path | None = None):
+    from .history import History
+    history = History(history_path) if history_path else None
     page = resources.files("code_council").joinpath("web/index.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
@@ -27,6 +29,8 @@ def make_handler(config_path: Path):
         def do_GET(self):
             if self.path in ("/", "/index.html"):
                 self._send(200, page, "text/html; charset=utf-8")
+            elif self.path == "/api/history":
+                self._json(200, {"enabled": history is not None, "summary": history.summary() if history else None})
             elif self.path == "/api/config":
                 council = load_council(config_path, log=lambda *_: None)
                 self._json(200, {
@@ -74,6 +78,8 @@ def make_handler(config_path: Path):
             except (ValueError, KeyError) as e:
                 self._json(400, {"error": str(e)})
                 return
+            if history:
+                history.record(report)
             data = report.to_dict()
             from .usage import summarize_usage
             data["usage"] = summarize_usage([a.provider for a in council.reviewers] +
@@ -95,9 +101,9 @@ def make_handler(config_path: Path):
     return Handler
 
 
-def serve(config_path: Path, host: str = "127.0.0.1", port: int = 8765) -> None:
+def serve(config_path: Path, host: str = "127.0.0.1", port: int = 8765, history_path: Path | None = None) -> None:
     load_council(config_path, log=lambda *_: None)  # fail fast on a bad config
-    httpd = ThreadingHTTPServer((host, port), make_handler(config_path))
+    httpd = ThreadingHTTPServer((host, port), make_handler(config_path, history_path))
     # Ctrl+C must stop the server at once, even while a slow model call is running.
     httpd.daemon_threads = True
     httpd.block_on_close = False

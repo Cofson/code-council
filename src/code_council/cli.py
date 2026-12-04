@@ -64,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sv = sub.add_parser("serve", help="Start the local web UI")
     sv.add_argument("--config", type=Path, required=True, help="Reviewers config (TOML)")
+    sv.add_argument("--history", type=Path, help="Opt-in local SQLite history")
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8765)
 
@@ -72,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "serve":
         from .server import serve
         try:
-            serve(args.config, args.host, args.port)
+            serve(args.config, args.host, args.port, args.history)
         except (ProviderError, ValueError, KeyError, OSError) as e:
             print(f"Error: {e}", file=sys.stderr)
             return 1
