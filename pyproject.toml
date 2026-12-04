@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Multi-agent code review. Several LLM reviewers, one merged report. Review mode and diff mode, CLI and local web UI."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "Filip Dimitrijević" }]
 dependencies = []
 
@@ -19,6 +19,7 @@ Issues = "https://github.com/Cofson/code-council/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+mcp = ["mcp>=1,<2"]
 
 [project.scripts]
 code-council = "code_council.cli:main"
@@ -31,3 +32,4 @@ code_council = ["web/*.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+testpaths = ["tests"]
