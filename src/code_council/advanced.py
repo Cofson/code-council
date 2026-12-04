@@ -76,7 +76,12 @@ def cached_review(council, patch, path, config, cache_dir):
     target = cache_dir / (key + ".json") if cache_dir else None
     if target and target.exists():
         try:
-            return json.loads(target.read_text(encoding="utf-8"))
+            cached = json.loads(target.read_text(encoding="utf-8"))
+            if (isinstance(cached, dict) and isinstance(cached.get("judge"), str)
+                    and isinstance(cached.get("reviews"), list) and cached.get("fact_checked") is True
+                    and all(isinstance(r, dict) and isinstance(r.get("findings"), list)
+                            and not r.get("error") for r in cached["reviews"])):
+                return cached
         except (ValueError,OSError):
             pass
     report = council.review(patch, "Unified diff; locations must refer to numbered patch lines").to_dict()
