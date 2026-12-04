@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   review:
-    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,7 +29,6 @@ jobs:
           key: council-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
           restore-keys: council-${{ github.event.pull_request.number }}-
       - name: Review patches
-        if: env.ANTHROPIC_API_KEY != '' && env.OPENAI_API_KEY != '' && env.GEMINI_API_KEY != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -37,6 +36,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           COUNCIL_INLINE: ${{ vars.COUNCIL_INLINE }}
         run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$OPENAI_API_KEY" ] || [ -z "$GEMINI_API_KEY" ]; then
+            echo "::notice::Code Council review skipped: configure all three provider API keys."
+            exit 0
+          fi
           args=(--config examples/agents.toml --cache-dir .council-cache --sarif council.sarif)
           if [ "$COUNCIL_INLINE" = "true" ]; then args+=(--inline); fi
           python -m code_council.pr_review "${args[@]}"
