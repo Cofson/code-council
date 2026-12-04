@@ -1,0 +1,8 @@
+[review]
+ignore = ["vendor/*", "*/generated/*", "*.min.js"]
+minimum_severity = "medium"
+instructions = [
+  "Check authorization at every externally accessible entry point.",
+  "Flag breaking changes to public interfaces.",
+  "Check error handling and resource cleanup."
+]
