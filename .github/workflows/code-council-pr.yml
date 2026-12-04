@@ -4,7 +4,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
   issues: write
 concurrency:
   group: council-pr-${{ github.event.pull_request.number }}
@@ -23,6 +23,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install .
+      - uses: actions/cache@v4
+        with:
+          path: .council-cache
+          key: council-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          restore-keys: council-${{ github.event.pull_request.number }}-
       - name: Review patches
         if: env.ANTHROPIC_API_KEY != '' && env.OPENAI_API_KEY != '' && env.GEMINI_API_KEY != ''
         env:
@@ -30,4 +35,13 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python -m code_council.pr_review --config examples/agents.toml
+          COUNCIL_INLINE: ${{ vars.COUNCIL_INLINE }}
+        run: |
+          args=(--config examples/agents.toml --cache-dir .council-cache --sarif council.sarif)
+          if [ "$COUNCIL_INLINE" = "true" ]; then args+=(--inline); fi
+          python -m code_council.pr_review "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: council-sarif
+          path: council.sarif
+          if-no-files-found: ignore
