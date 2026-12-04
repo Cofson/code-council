@@ -54,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for p in (rv, df):
         p.add_argument("--config", type=Path, required=True, help="Reviewers config (TOML)")
+        p.add_argument("--policy", type=Path, help="Trusted project policy TOML")
         p.add_argument("--lang", help="Language hint, e.g. 'Python' (default: from file extension)")
         p.add_argument("--estimate", action="store_true", help="Estimate cost offline; do not call models")
         p.add_argument("--rates", type=Path, help="TOML prices in USD per million tokens")
@@ -77,6 +78,21 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     inputs = args.files if args.command == "review" else [args.old, args.new]
+    from .rules import load_policy, apply_policy
+    try:
+        policy = load_policy(args.policy)
+    except (ValueError, OSError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    if args.command == "review":
+        args.files = [p for p in args.files if not policy.excludes(p)]
+        inputs = args.files
+    elif any(policy.excludes(p) for p in inputs):
+        print("Diff input excluded by policy.", file=sys.stderr)
+        return 2
+    if not inputs:
+        print("All inputs excluded by policy.", file=sys.stderr)
+        return 2
     missing = [p for p in inputs if not p.exists()]
     if missing:
         print(f"File not found: {missing[0]}", file=sys.stderr)
@@ -94,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
 
     out = args.out or Path("runs") / datetime.now().strftime("%Y%m%d-%H%M%S")
     try:
-        council = load_council(args.config)
+        council = apply_policy(load_council(args.config), policy)
         lang = _language(inputs, args.lang)
         if args.command == "review":
             report = council.review(_read(args.files), lang)
