@@ -46,14 +46,23 @@ def make_handler(config_path: Path):
             if self.path != "/api/review":
                 self._json(404, {"error": "Not found"})
                 return
-            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                if length <= 0:
+                    raise ValueError("Invalid length")
+            except ValueError:
+                self._json(400, {"error": "Invalid Content-Length."})
+                return
             if length > MAX_BODY:
                 self._json(413, {"error": "Input too large. Review a smaller part at a time."})
                 return
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, UnicodeDecodeError):
                 self._json(400, {"error": "Body must be JSON."})
+                return
+            if not isinstance(body, dict) or body.get("mode", "review") not in ("review", "diff"):
+                self._json(400, {"error": "Expected a review or diff JSON object."})
                 return
             try:
                 council: Council = load_council(config_path, log=lambda *_: None)
@@ -66,6 +75,9 @@ def make_handler(config_path: Path):
                 self._json(400, {"error": str(e)})
                 return
             data = report.to_dict()
+            from .usage import summarize_usage
+            data["usage"] = summarize_usage([a.provider for a in council.reviewers] +
+                                             [council.judge] + ([council.verifier] if council.verifier else []))
             data["markdown"] = report.to_markdown()
             self._json(200, data)
 
