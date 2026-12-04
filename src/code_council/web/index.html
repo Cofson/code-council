@@ -123,6 +123,7 @@
     <div class="toolbar"><button class="ghost" id="download">Download report.md</button></div>
     <div id="verdict"></div>
     <div class="card judge" id="judge"></div>
+    <div class="card" id="usage" hidden></div>
     <div id="diffbox"></div>
     <div id="reviewers"></div>
   </section>
@@ -193,6 +194,21 @@ function renderReview(r) {
 
 function show(data) {
   lastMarkdown = data.markdown || "";
+  const usage = $("usage");
+  usage.replaceChildren();
+  usage.hidden = !Array.isArray(data.usage) || !data.usage.length;
+  if (!usage.hidden) {
+    const heading = document.createElement("h2");
+    heading.textContent = "Reported token usage";
+    usage.append(heading);
+    for (const row of data.usage) {
+      const line = document.createElement("p");
+      line.textContent = row.provider + " / " + row.model + ": " +
+        (row.input_tokens ?? "unknown") + " input, " +
+        (row.output_tokens ?? "unknown") + " output";
+      usage.append(line);
+    }
+  }
   $("verdict").innerHTML = data.verdict
     ? `<span class="verdict v-${esc(data.verdict)}">NEW VERSION: ${esc(data.verdict)}</span>` : "";
   if (data.fact_checked) $("verdict").innerHTML += ` <span class="verdict v-SAME">FACT-CHECKED</span>`;
