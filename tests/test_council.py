@@ -259,9 +259,9 @@ def test_verifier_decisions_preserve_verdict_and_summary():
             apply_verifier_decisions(draft, candidates, invalid)
 
 
-def test_verifier_skips_multiline_items():
+def test_verifier_collects_multiline_items():
     from code_council.council import verifier_candidates
-    assert not verifier_candidates("## Fix first\n1. Issue\n   continued explanation")
+    assert verifier_candidates("## Fix first\n1. Issue\n   continued explanation") == {1: "1. Issue\n   continued explanation"}
 
 
 def test_benchmark_excludes_removed_section():
@@ -270,3 +270,17 @@ def test_benchmark_excludes_removed_section():
     evaluate = runpy.run_path(str(EXAMPLES.parent / "scripts" / "benchmark.py"))["evaluate"]
     report = SimpleNamespace(judge="## Summary\nNo issue\n## Removed by fact-check\n- injection")
     assert evaluate(report, ["injection"])["recall_proxy"] == 0
+
+
+def test_verifier_fenced_json_and_complete_code_block():
+    from code_council.council import verifier_candidates, apply_verifier_decisions
+    draft = "## Fix first\n1. Wrong\n    \x60\x60\x60python\n    print(1)\n    \x60\x60\x60\n2. Valid\n## Summary\nKeep"
+    candidates = verifier_candidates(draft)
+    result = apply_verifier_decisions(draft, candidates, "\x60\x60\x60json\n{\"remove\":[1]}\n\x60\x60\x60")
+    assert "print(1)" not in result and "2. Valid" in result and "Keep" in result
+
+
+def test_clean_review_does_not_invent_judge_findings():
+    from code_council.council import Review
+    council = mock_council()
+    assert "No findings reported" in council._judge("code", [Review("A", "", [])], False)
