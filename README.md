@@ -149,3 +149,18 @@ Directed by Filip Dimitrijević (scope, priorities, review) and built with AI as
 ## License
 
 [MIT](LICENSE)
+
+## Additional capabilities and maturity
+
+- [Fallback providers](docs/fallback.md)
+- [Project policy](docs/project-policy.md)
+- [Advanced PR review](docs/advanced-review.md) (raw AI findings are not verified)
+- [Cost estimates](docs/cost-estimation.md) (not billing totals)
+- [Local history](docs/history.md)
+- [MCP server](docs/mcp.md) (optional dependency)
+- [VS Code extension](extensions/vscode/README.md) (development host)
+- [Docker](docs/docker.md)
+- [Benchmarks](docs/benchmarks.md)
+- [Release readiness](docs/release-1.0.md)
+
+The project is pre-1.0. AI suggestions require human review. Configured remote providers receive submitted source code. Do not submit secrets or code you are not authorized to share.
