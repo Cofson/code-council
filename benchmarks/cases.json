@@ -14,5 +14,28 @@
     "expected": [
       "mutable"
     ]
+  },
+  {
+    "id": "sql-injection",
+    "language": "Python",
+    "code": "def lookup(db, name):\n    return db.execute(\"SELECT * FROM users WHERE name='\" + name + \"'\")\n",
+    "expected": [
+      "injection"
+    ]
+  },
+  {
+    "id": "resource-leak",
+    "language": "Python",
+    "code": "def read(path):\n    f = open(path)\n    return f.read()\n",
+    "expected": [
+      "close"
+    ]
+  },
+  {
+    "id": "clean-add",
+    "language": "Python",
+    "code": "def add(a: int, b: int) -> int:\n    return a + b\n",
+    "expected": [],
+    "negative_control": true
   }
 ]
