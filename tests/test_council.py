@@ -210,7 +210,7 @@ def test_fact_check_runs_and_keeps_verdict():
     assert council.verifier is not None
     report = council.compare(OLD, NEW)
     assert report.fact_checked and report.verdict == "MIXED"
-    assert "Removed by fact-check" in report.judge
+    assert "Removed by fact-check" not in report.judge
     md = report.to_markdown()
     assert "AI fact-check pass" in md and "raw, before fact-check" in md
     assert "findings and removals may still be incorrect" in md
@@ -244,3 +244,29 @@ def test_fact_check_can_be_disabled(tmp_path):
     council = load_council(cfg, log=QUIET)
     assert council.verifier is None
     assert not council.review(OLD).fact_checked
+
+
+def test_verifier_decisions_preserve_verdict_and_summary():
+    from code_council.council import verifier_candidates, apply_verifier_decisions
+    draft = "VERDICT: MIXED\n## Summary\nKeep this\n## Still to fix\n1. Wrong suggestion\n2. Valid issue"
+    candidates = verifier_candidates(draft)
+    result = apply_verifier_decisions(draft, candidates, json.dumps({"remove": [4]}))
+    assert "VERDICT: MIXED" in result and "Keep this" in result
+    assert "Wrong suggestion" not in result and "Valid issue" in result
+    assert "Removed by fact-check" in result
+    for invalid in ['{"remove":[0]}', '{"remove":[4,4]}', '{"remove":[true]}', 'not json']:
+        with pytest.raises(ValueError):
+            apply_verifier_decisions(draft, candidates, invalid)
+
+
+def test_verifier_skips_multiline_items():
+    from code_council.council import verifier_candidates
+    assert not verifier_candidates("## Fix first\n1. Issue\n   continued explanation")
+
+
+def test_benchmark_excludes_removed_section():
+    import runpy
+    from types import SimpleNamespace
+    evaluate = runpy.run_path(str(EXAMPLES.parent / "scripts" / "benchmark.py"))["evaluate"]
+    report = SimpleNamespace(judge="## Summary\nNo issue\n## Removed by fact-check\n- injection")
+    assert evaluate(report, ["injection"])["recall_proxy"] == 0
