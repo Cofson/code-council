@@ -24,6 +24,8 @@ def main():
                         "negative_control": case.get("negative_control", False),
                         "raw_findings": sum(len(r.findings) for r in report.reviews),
                         "fact_checked": report.fact_checked,
+                        "judge_report": report.judge,
+                        "reviewer_findings": report.to_dict()["reviews"],
                         **evaluate(report, case["expected"])})
     print(json.dumps(results, indent=2))
 
