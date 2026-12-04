@@ -1,0 +1,25 @@
+name: Live provider validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install .
+      - name: Validate live providers
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          test -n "$ANTHROPIC_API_KEY" && test -n "$OPENAI_API_KEY" && test -n "$GEMINI_API_KEY" || { echo "Missing provider credentials"; exit 1; }
+          python scripts/validate_providers.py --config examples/agents.toml --allow-paid
