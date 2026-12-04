@@ -12,6 +12,11 @@ license = { text = "MIT" }
 authors = [{ name = "Filip Dimitrijević" }]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/Cofson/code-council"
+Repository = "https://github.com/Cofson/code-council"
+Issues = "https://github.com/Cofson/code-council/issues"
+
 [project.optional-dependencies]
 dev = ["pytest>=7"]
 
