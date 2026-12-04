@@ -24,6 +24,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install .
       - uses: actions/cache@v4
+        if: ${{ vars.COUNCIL_CACHE == 'true' }}
         with:
           path: .council-cache
           key: council-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
@@ -34,13 +35,15 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          COUNCIL_CACHE: ${{ vars.COUNCIL_CACHE }}
           COUNCIL_INLINE: ${{ vars.COUNCIL_INLINE }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$OPENAI_API_KEY" ] || [ -z "$GEMINI_API_KEY" ]; then
             echo "::notice::Code Council review skipped: configure all three provider API keys."
             exit 0
           fi
-          args=(--config examples/agents.toml --cache-dir .council-cache --sarif council.sarif)
+          args=(--config examples/agents.toml --sarif council.sarif)
+          if [ "$COUNCIL_CACHE" = "true" ]; then args+=(--cache-dir .council-cache); fi
           if [ "$COUNCIL_INLINE" = "true" ]; then args+=(--inline); fi
           python -m code_council.pr_review "${args[@]}"
       - uses: actions/upload-artifact@v4

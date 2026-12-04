@@ -38,10 +38,9 @@ def _post_json(url: str, payload: dict, headers: dict, timeout: int = 180) -> di
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")[:500]
-        raise ProviderError(f"HTTP {e.code} from {url.split('?')[0]}: {body}") from e
+        raise ProviderError(f"HTTP {e.code} from {url.split('?')[0]}") from None
     except urllib.error.URLError as e:
-        raise ProviderError(f"Could not reach {url.split('?')[0]}: {e.reason}") from e
+        raise ProviderError(f"Could not reach {url.split('?')[0]}") from None
 
 
 def _key(env: str) -> str:
