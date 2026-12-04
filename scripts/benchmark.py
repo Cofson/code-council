@@ -6,7 +6,7 @@ from pathlib import Path
 from code_council.council import load_council
 
 def evaluate(report, expected):
-    text = report.judge.lower()
+    text = report.judge.split('\n## Removed by fact-check', 1)[0].lower()
     matched = [term for term in expected if term.lower() in text]
     return {"matched": matched, "expected": len(expected), "recall_proxy": len(matched)/len(expected) if expected else None}
 
