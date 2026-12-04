@@ -6,7 +6,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,11 +15,14 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install .
-      - name: Validate live providers
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Install and start Ollama
         run: |
-          test -n "$ANTHROPIC_API_KEY" && test -n "$OPENAI_API_KEY" && test -n "$GEMINI_API_KEY" || { echo "Missing provider credentials"; exit 1; }
-          python scripts/validate_providers.py --config examples/agents.toml --allow-paid
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > /tmp/ollama.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags; then break; fi
+            sleep 2
+          done
+          ollama pull qwen2.5-coder:1.5b
+      - name: Validate Ollama
+        run: python scripts/validate_providers.py --config examples/agents.ollama-ci.toml
