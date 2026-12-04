@@ -1,0 +1,20 @@
+{
+  "name": "code-council-local",
+  "displayName": "Code Council",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:codeCouncil.review"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "codeCouncil.review",
+        "title": "Code Council: Review Active File"
+      }
+    ]
+  }
+}
