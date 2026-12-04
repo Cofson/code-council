@@ -1,0 +1,20 @@
+name: VS Code host smoke test
+on:
+  pull_request:
+    paths: ['extensions/vscode/**', '.github/workflows/vscode-host.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @vscode/test-electron@2
+        working-directory: extensions/vscode
+      - run: xvfb-run -a node test/run.js
+        working-directory: extensions/vscode
