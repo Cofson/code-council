@@ -106,6 +106,8 @@ def run(event, repo, config, cache_dir=None, sarif_path=None, inline=False):
     existing = next((c for c in pages(path)
                      if c.get("user", {}).get("login") == "github-actions[bot]"
                      and (c.get("body") or "").startswith(MARKER)), None)
+    if api("GET", f"{root}/pulls/{number}")["head"]["sha"] != sha:
+        return
     if existing:
         api("PATCH", f"{root}/issues/comments/{existing['id']}", {"body": body})
     else:
