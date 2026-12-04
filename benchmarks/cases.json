@@ -1,0 +1,18 @@
+[
+  {
+    "id": "division",
+    "language": "Python",
+    "code": "def divide(a,b):\n    return a/b\n",
+    "expected": [
+      "zero"
+    ]
+  },
+  {
+    "id": "mutable-default",
+    "language": "Python",
+    "code": "def add(x, items=[]):\n    items.append(x)\n    return items\n",
+    "expected": [
+      "mutable"
+    ]
+  }
+]
