@@ -317,6 +317,8 @@ class Council:
     verifier: Provider | None = None
     log: callable = field(default=print, repr=False)
 
+    minimum_severity: str = "info"
+
     def review(self, code: str, language: str = "") -> Report:
         _check_size(code)
         self.log(f"Reviewing with {len(self.reviewers)} reviewers")
@@ -346,6 +348,7 @@ class Council:
         with ThreadPoolExecutor(max_workers=self.max_workers) as pool:
             reviews = list(pool.map(fn, self.reviewers))
         for r in reviews:
+            r.findings = [f for f in r.findings if SEVERITIES.index(f.severity) <= SEVERITIES.index(self.minimum_severity)]
             status = f"error: {r.error}" if r.error else f"{len(r.findings)} finding(s)"
             self.log(f"  {r.agent}: {status}")
         return reviews
