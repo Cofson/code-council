@@ -21,6 +21,9 @@ def main():
         report = load_council(a.config, log=lambda *_: None).review(case["code"], case.get("language", ""))
         results.append({"id": case["id"], "seconds": time.monotonic()-start,
                         "reviewer_errors": sum(bool(r.error) for r in report.reviews),
+                        "negative_control": case.get("negative_control", False),
+                        "raw_findings": sum(len(r.findings) for r in report.reviews),
+                        "fact_checked": report.fact_checked,
                         **evaluate(report, case["expected"])})
     print(json.dumps(results, indent=2))
 
