@@ -99,6 +99,10 @@ The `examples/orders_*.py` pair is a small refactor to try diff mode on. The old
 
 Treat the report as a reviewer's opinion, not a guarantee. Larger models and mixed providers catch more.
 
+## Automated GitHub PR reviews
+
+After merging the workflow into your default branch, configure repository Actions secrets `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GEMINI_API_KEY` for the example mixed-provider council. The workflow skips reviews if any key is missing. It reviews non-draft same-repository PRs on open, update or reopen and updates one bot comment. Forks are skipped. It checks out only the trusted base revision, never the PR head, and sends selected patch text to the configured external providers. Review only code you are authorized to disclose. The report is advisory, patch-only, and limited to 15 supported files and 30,000 characters; skipped files are counted. API usage may incur costs. The first review can run only after the workflow is merged.
+
 ## Config
 
 ```toml
