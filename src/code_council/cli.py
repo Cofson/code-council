@@ -55,6 +55,9 @@ def main(argv: list[str] | None = None) -> int:
     for p in (rv, df):
         p.add_argument("--config", type=Path, required=True, help="Reviewers config (TOML)")
         p.add_argument("--lang", help="Language hint, e.g. 'Python' (default: from file extension)")
+        p.add_argument("--estimate", action="store_true", help="Estimate cost offline; do not call models")
+        p.add_argument("--rates", type=Path, help="TOML prices in USD per million tokens")
+        p.add_argument("--output-tokens", type=int, default=1500, help="Assumed output tokens per call")
         p.add_argument("--out", type=Path, help="Output folder (default: runs/<timestamp>)")
 
     sv = sub.add_parser("serve", help="Start the local web UI")
@@ -78,6 +81,16 @@ def main(argv: list[str] | None = None) -> int:
     if missing:
         print(f"File not found: {missing[0]}", file=sys.stderr)
         return 2
+
+    if args.estimate:
+        from .cost import load_estimate
+        try:
+            result = load_estimate(args.config, args.rates, _read(inputs), args.output_tokens)
+            print(json.dumps(result, indent=2))
+        except (ValueError, KeyError, OSError, TypeError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
+        return 0
 
     out = args.out or Path("runs") / datetime.now().strftime("%Y%m%d-%H%M%S")
     try:
