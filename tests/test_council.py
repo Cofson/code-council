@@ -213,7 +213,7 @@ def test_fact_check_runs_and_keeps_verdict():
     assert "Removed by fact-check" not in report.judge
     md = report.to_markdown()
     assert "AI fact-check pass" in md and "raw, before fact-check" in md
-    assert "findings and removals may still be incorrect" in md
+    assert "findings and verifier cautions may still be incorrect" in md
 
 
 def test_fact_check_failure_falls_back_to_judge_report():
@@ -252,8 +252,8 @@ def test_verifier_decisions_preserve_verdict_and_summary():
     candidates = verifier_candidates(draft)
     result = apply_verifier_decisions(draft, candidates, json.dumps({"remove": [4]}))
     assert "VERDICT: MIXED" in result and "Keep this" in result
-    assert "Wrong suggestion" not in result and "Valid issue" in result
-    assert "Removed by fact-check" in result
+    assert "Wrong suggestion" in result and "Valid issue" in result
+    assert "Verifier cautions" in result
     for invalid in ['{"remove":[0]}', '{"remove":[4,4]}', '{"remove":[true]}', 'not json']:
         with pytest.raises(ValueError):
             apply_verifier_decisions(draft, candidates, invalid)
@@ -277,10 +277,18 @@ def test_verifier_fenced_json_and_complete_code_block():
     draft = "## Fix first\n1. Wrong\n    \x60\x60\x60python\n    print(1)\n    \x60\x60\x60\n2. Valid\n## Summary\nKeep"
     candidates = verifier_candidates(draft)
     result = apply_verifier_decisions(draft, candidates, "\x60\x60\x60json\n{\"remove\":[1]}\n\x60\x60\x60")
-    assert "print(1)" not in result and "2. Valid" in result and "Keep" in result
+    assert "print(1)" in result and "2. Valid" in result and "Keep" in result
 
 
 def test_clean_review_does_not_invent_judge_findings():
     from code_council.council import Review
     council = mock_council()
     assert "No findings reported" in council._judge("code", [Review("A", "", [])], False)
+
+
+def test_benchmark_does_not_count_summary_only():
+    import runpy
+    from types import SimpleNamespace
+    evaluate = runpy.run_path(str(EXAMPLES.parent / "scripts" / "benchmark.py"))["evaluate"]
+    report = SimpleNamespace(judge="## Summary\nMutable default\n## Fix first\n1. Unrelated issue")
+    assert evaluate(report, ["mutable"])["recall_proxy"] == 0
