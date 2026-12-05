@@ -16,7 +16,7 @@ flowchart LR
     A --> R3[Maintainability]
     A --> R4[Performance]
     R1 & R2 & R3 & R4 --> J[Judge<br/>merges, de-duplicates, ranks]
-    J --> V[Fact-check<br/>removes wrong suggestions]
+    J --> V[Fact-check<br/>flags questionable suggestions]
     V --> O[Report<br/>fix first · disagreements · nice to have]
 ```
 
@@ -29,7 +29,7 @@ One model asked to "review this code" tends to give a generic, evenly weighted l
 - **Configurable reviewers.** Each one is defined in TOML: name, role in plain words, provider and model. Add, remove or rewrite roles freely.
 - **Several providers.** Anthropic, OpenAI, Gemini and local models through Ollama, mixed in one council, called over plain HTTP. No SDKs and no runtime dependencies.
 - **Structured findings.** Every finding has a severity, a location (line or symbol), the issue, a suggestion and an optional fix snippet. Findings are sorted by severity.
-- **Fact-check pass.** After the judge, a separate step checks every suggestion against how the language and its libraries actually behave. It removes advice that is wrong, that touches things outside the code (database schema, public API) without a real bug, or that is already done, and it lists what it removed and why. It can be turned off in the config.
+- **Fact-check pass.** An optional AI verifier flags questionable findings without deleting the original suggestions. It can be wrong; human review is required.
 - **Diff mode.** Findings are labelled `improved`, `regressed`, `new` or `unchanged`, and the run ends with a verdict: better, worse, mixed or same.
 - **Parallel reviewers.** Reviewers run concurrently up to the configured parallelism limit.
 - **Fault tolerant.** If one reviewer fails (bad key, timeout), the rest still report and the error is shown.
@@ -37,6 +37,8 @@ One model asked to "review this code" tends to give a generic, evenly weighted l
 - **Offline mode.** A mock provider runs the whole flow without API keys, for demos and tests.
 
 ## Quick start
+
+For the published package, use `pip install code-council`. Clone the repository for example configurations and development:
 
 ```bash
 git clone https://github.com/cofson/code-council
@@ -133,7 +135,7 @@ Model names change often. Use the ones your accounts have access to.
 - **Context, not repository.** The reviewers see only the code you paste. They can't follow imports or run the code, so a finding about something defined elsewhere may be wrong. The input limit is 120,000 characters per run.
 - **LLM findings are suggestions.** They can be wrong or miss things. Treat the report as a reviewer's opinion, not a verdict, and keep your tests and human review.
 - **Cost.** Each run normally makes one call per reviewer, one for the judge and an optional fact-check call; fallback attempts can add calls.
-- **Testing.** The test suite covers the full flow, the CLI and the web API offline with the mock provider, and the Ollama provider against a fake server. Real runs so far: local Qwen2.5-Coder 32B via Ollama (reports above). The manual live-validation workflow also exercises Ollama on a CPU runner with Qwen2.5-Coder 1.5B. Cloud providers are not covered by that live test.
+- **Testing.** The test suite covers the full flow, the CLI and the web API offline with the mock provider, and the Ollama provider against a fake server. Real runs so far: local Qwen2.5-Coder 32B via Ollama (reports above). The manual live-validation workflow also exercises Ollama on a CPU runner with Qwen2.5-Coder 1.5B. Cloud providers are not covered by that live test. The 7B benchmark on five synthetic cases identified all four expected issues on manual inspection (75% keyword recall), with no findings on the single clean control. This is not a general accuracy estimate.
 
 ## Development
 
@@ -163,4 +165,4 @@ Directed by Filip Dimitrijević (scope, priorities, review) and built with AI as
 - [Benchmarks](docs/benchmarks.md)
 - [Release readiness](docs/release-1.0.md)
 
-The project is pre-1.0. AI suggestions require human review. Configured remote providers receive submitted source code. Do not submit secrets or code you are not authorized to share.
+AI suggestions require human review. Configured remote providers receive submitted source code. Do not submit secrets or code you are not authorized to share.
