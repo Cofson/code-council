@@ -33,9 +33,11 @@ jobs:
           done
           ollama pull "qwen2.5-coder:$MODEL_SIZE"
           sed "s/qwen2.5-coder:1.5b/qwen2.5-coder:$MODEL_SIZE/g" examples/agents.ollama-ci.toml > /tmp/benchmark.toml
-      - run: python scripts/benchmark.py --config /tmp/benchmark.toml --cases benchmarks/cases.json > benchmark.json
+      - run: python scripts/benchmark.py --config /tmp/benchmark.toml --cases benchmarks/cases.json --summary benchmark-summary.json > benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: ollama-benchmark-${{ inputs.model }}
-          path: benchmark.json
+          path: |
+            benchmark.json
+            benchmark-summary.json
           if-no-files-found: error
