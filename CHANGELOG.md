@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `review` accepts folders; `--follow-imports` adds imported local Python modules as read-only context.
+
 ## 1.0.0
 
 - GitHub pull request review, optional inline findings and SARIF artifacts.
