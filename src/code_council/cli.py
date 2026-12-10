@@ -1,6 +1,7 @@
 """Command line entry point.
 
   code-council review app.py utils.py --config agents.toml
+  code-council review src/ --follow-imports --config agents.toml
   code-council diff old.py new.py --config agents.toml
   code-council serve --config agents.toml
 """
@@ -13,16 +14,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from .council import load_council
+from .council import MAX_CHARS, load_council
+from .inputs import EXT_LANG, collect
 from .providers import ProviderError
-
-EXT_LANG = {
-    ".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript (React)",
-    ".jsx": "JavaScript (React)", ".go": "Go", ".rs": "Rust", ".java": "Java", ".kt": "Kotlin",
-    ".cs": "C#", ".cpp": "C++", ".cc": "C++", ".c": "C", ".h": "C/C++ header", ".rb": "Ruby",
-    ".php": "PHP", ".swift": "Swift", ".sol": "Solidity", ".sql": "SQL", ".sh": "Shell",
-}
-
 
 def _language(paths: list[Path], override: str | None) -> str:
     if override:
@@ -46,7 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     rv = sub.add_parser("review", help="Review code and suggest improvements")
-    rv.add_argument("files", type=Path, nargs="+", help="One or more source files")
+    rv.add_argument("files", type=Path, nargs="+",
+                    help="Source files or folders (folders are searched for supported files)")
+    rv.add_argument("--follow-imports", type=int, nargs="?", const=1, default=0, metavar="DEPTH",
+                    help="Add local Python modules imported by the reviewed files as read-only "
+                         "context (default depth 1)")
+    rv.add_argument("--root", type=Path,
+                    help="Project root for resolving imports (default: current folder)")
 
     df = sub.add_parser("diff", help="Compare an old and a new version of the code")
     df.add_argument("old", type=Path, help="Old version")
@@ -86,24 +86,32 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
+    missing = [p for p in inputs if not p.exists()]
+    if missing:
+        print(f"File not found: {missing[0]}", file=sys.stderr)
+        return 2
+    collected = None
     if args.command == "review":
-        args.files = [p for p in args.files if not policy.excludes(p)]
+        collected = collect(args.files, follow_imports=args.follow_imports, root=args.root,
+                            budget=MAX_CHARS, exclude=policy.excludes)
+        for path, why in collected.skipped:
+            print(f"Skipped {path}: {why}", file=sys.stderr)
+        if collected.context:
+            print(f"Added {len(collected.context)} imported file(s) as context.", file=sys.stderr)
+        args.files = collected.files
         inputs = args.files
     elif any(policy.excludes(p) for p in inputs):
         print("Diff input excluded by policy.", file=sys.stderr)
         return 2
     if not inputs:
-        print("All inputs excluded by policy.", file=sys.stderr)
+        print("No supported files to review (all excluded or none found).", file=sys.stderr)
         return 2
-    missing = [p for p in inputs if not p.exists()]
-    if missing:
-        print(f"File not found: {missing[0]}", file=sys.stderr)
-        return 2
+    code = collected.text() if collected else _read(inputs)
 
     if args.estimate:
         from .cost import load_estimate
         try:
-            result = load_estimate(args.config, args.rates, _read(inputs), args.output_tokens)
+            result = load_estimate(args.config, args.rates, code, args.output_tokens)
             print(json.dumps(result, indent=2))
         except (ValueError, KeyError, OSError, TypeError) as e:
             print(f"Error: {e}", file=sys.stderr)
@@ -123,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         council = apply_policy(load_council(args.config), policy)
         lang = _language(inputs, args.lang)
         if args.command == "review":
-            report = council.review(_read(args.files), lang)
+            report = council.review(code, lang)
         else:
             report = council.compare(
                 args.old.read_text(encoding="utf-8"), args.new.read_text(encoding="utf-8"), lang
