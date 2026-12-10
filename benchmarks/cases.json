@@ -37,5 +37,155 @@
     "code": "def add(a: int, b: int) -> int:\n    return a + b\n",
     "expected": [],
     "negative_control": true
+  },
+  {
+    "id": "off-by-one",
+    "language": "Python",
+    "category": "correctness",
+    "code": "def last_items(xs, n):\n    out = []\n    for i in range(len(xs) - n, len(xs) + 1):\n        out.append(xs[i])\n    return out\n",
+    "expected": [
+      "index|off-by-one|off by one|range"
+    ]
+  },
+  {
+    "id": "command-injection",
+    "language": "Python",
+    "category": "security",
+    "code": "import subprocess\n\ndef ping(host):\n    return subprocess.run(f\"ping -c 1 {host}\", shell=True, capture_output=True).stdout\n",
+    "expected": [
+      "injection"
+    ]
+  },
+  {
+    "id": "path-traversal",
+    "language": "Python",
+    "category": "security",
+    "code": "import os\n\nBASE = \"/srv/uploads\"\n\ndef download(name):\n    with open(os.path.join(BASE, name), \"rb\") as f:\n        return f.read()\n",
+    "expected": [
+      "traversal|directory"
+    ]
+  },
+  {
+    "id": "unsafe-pickle",
+    "language": "Python",
+    "category": "security",
+    "code": "import pickle\n\ndef load_session(request_body: bytes):\n    return pickle.loads(request_body)\n",
+    "expected": [
+      "pickle|deserializ"
+    ]
+  },
+  {
+    "id": "hardcoded-secret",
+    "language": "Python",
+    "category": "security",
+    "code": "import requests\n\nAPI_KEY = \"sk_live_51HxYzQ2eZvKYlo2C9x\"\n\ndef charge(amount):\n    return requests.post(\"https://api.example.com/charge\", json={\"amount\": amount},\n                         headers={\"Authorization\": f\"Bearer {API_KEY}\"})\n",
+    "expected": [
+      "secret|hardcoded|hard-coded|credential"
+    ]
+  },
+  {
+    "id": "float-money",
+    "language": "Python",
+    "category": "correctness",
+    "code": "def invoice_total(lines):\n    total = 0.0\n    for price, qty in lines:\n        total += price * qty\n    return round(total, 2)\n",
+    "expected": [
+      "float|decimal|rounding"
+    ]
+  },
+  {
+    "id": "dom-xss",
+    "language": "JavaScript",
+    "category": "security",
+    "code": "function showGreeting(params) {\n  const name = params.get('name');\n  document.getElementById('greeting').innerHTML = 'Hello, ' + name;\n}\n",
+    "expected": [
+      "xss|cross-site|sanitiz|escape|textcontent"
+    ]
+  },
+  {
+    "id": "async-foreach",
+    "language": "JavaScript",
+    "category": "correctness",
+    "code": "async function saveAll(items, db) {\n  items.forEach(async (item) => {\n    await db.save(item);\n  });\n  return 'saved';\n}\n",
+    "expected": [
+      "await|promise.all|for...of|for of|not wait"
+    ]
+  },
+  {
+    "id": "go-ignored-error",
+    "language": "Go",
+    "category": "correctness",
+    "code": "package store\n\nimport \"os\"\n\nfunc ReadConfig(path string) []byte {\n\tf, _ := os.Open(path)\n\tdefer f.Close()\n\tbuf := make([]byte, 4096)\n\tn, _ := f.Read(buf)\n\treturn buf[:n]\n}\n",
+    "expected": [
+      "error"
+    ]
+  },
+  {
+    "id": "go-map-race",
+    "language": "Go",
+    "category": "concurrency",
+    "code": "package cache\n\nvar hits = map[string]int{}\n\nfunc Count(keys []string) {\n\tfor _, k := range keys {\n\t\tgo func(k string) {\n\t\t\thits[k]++\n\t\t}(k)\n\t}\n}\n",
+    "expected": [
+      "race|concurren|mutex|sync"
+    ]
+  },
+  {
+    "id": "java-string-compare",
+    "language": "Java",
+    "category": "correctness",
+    "code": "public class Auth {\n    public static boolean isAdmin(String role) {\n        return role == \"admin\";\n    }\n}\n",
+    "expected": [
+      "equals"
+    ]
+  },
+  {
+    "id": "rust-unwrap-input",
+    "language": "Rust",
+    "category": "correctness",
+    "code": "use std::io;\n\nfn read_age() -> u8 {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    line.trim().parse().unwrap()\n}\n",
+    "expected": [
+      "unwrap|panic"
+    ]
+  },
+  {
+    "id": "solidity-reentrancy",
+    "language": "Solidity",
+    "category": "security",
+    "code": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract Vault {\n    mapping(address => uint256) public balances;\n\n    function deposit() external payable {\n        balances[msg.sender] += msg.value;\n    }\n\n    function withdraw() external {\n        uint256 amount = balances[msg.sender];\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"send failed\");\n        balances[msg.sender] = 0;\n    }\n}\n",
+    "expected": [
+      "reentran"
+    ]
+  },
+  {
+    "id": "solidity-tx-origin",
+    "language": "Solidity",
+    "category": "security",
+    "code": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract Wallet {\n    address public owner = msg.sender;\n\n    function transfer(address payable to, uint256 amount) external {\n        require(tx.origin == owner, \"not owner\");\n        to.transfer(amount);\n    }\n}\n",
+    "expected": [
+      "tx.origin|msg.sender|phishing"
+    ]
+  },
+  {
+    "id": "clean-read-file",
+    "language": "Python",
+    "category": "negative-control",
+    "code": "from pathlib import Path\n\n\ndef read_text(path: Path) -> str:\n    with path.open(encoding=\"utf-8\") as f:\n        return f.read()\n",
+    "expected": [],
+    "negative_control": true
+  },
+  {
+    "id": "clean-go-read",
+    "language": "Go",
+    "category": "negative-control",
+    "code": "package store\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\nfunc ReadConfig(path string) ([]byte, error) {\n\tdata, err := os.ReadFile(path)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"read config %s: %w\", path, err)\n\t}\n\treturn data, nil\n}\n",
+    "expected": [],
+    "negative_control": true
+  },
+  {
+    "id": "clean-js-sum",
+    "language": "JavaScript",
+    "category": "negative-control",
+    "code": "function sum(numbers) {\n  return numbers.reduce((total, n) => total + n, 0);\n}\n\nmodule.exports = { sum };\n",
+    "expected": [],
+    "negative_control": true
   }
 ]
