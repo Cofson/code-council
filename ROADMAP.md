@@ -14,14 +14,14 @@ What Code Council does today, what is in progress and what comes next. Items mov
 
 ## In progress
 
-- **Folder input and imported context.** `review` takes folders, and `--follow-imports` adds imported local Python modules as read-only context. Addresses the "context, not repository" limit for Python projects.
+- **Folder input and imported context.** `review` takes folders, and `--follow-imports` adds imported local Python modules and relative JavaScript/TypeScript imports as read-only context. Addresses the "context, not repository" limit for Python and JS/TS projects.
 - **Larger benchmark set.** 22 cases across six languages with negative controls, alternative keywords and a summary report.
 
 ## Next
 
 1. **Cloud provider live validation.** Run Anthropic, OpenAI and Gemini against controlled inputs and record the results. This needs real API keys, so it is a manual step. Until then, only Ollama is validated end to end.
 2. **Adjudicated benchmark run.** Run the extended set on Ollama 7B and on at least one cloud model. Label misses, false positives, wrong fixes and wrong verifier flags by hand, and publish the adjudicated numbers next to the keyword proxy.
-3. **Import following beyond Python.** JavaScript/TypeScript (relative `import`/`require`) and Go (packages within the module).
+3. **Import following for Go.** Packages within the module.
 4. **Folder and context input in the web UI and PR review.** Reuse the same context collection so the PR workflow can include unchanged files that changed code depends on.
 5. **MCP and VS Code out of experimental.** End-to-end tests with real clients, then a Marketplace listing for the extension.
 6. **Precision tracking.** Turn the negative-control signal into a regular metric, with more clean cases and a false-positive rate in the summary.
