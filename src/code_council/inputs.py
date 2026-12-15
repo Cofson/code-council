@@ -1,9 +1,10 @@
 """Turn CLI paths into review input.
 
 Files are read as given. Folders are walked for supported source files.
-With import following, local Python modules that the reviewed files import
-are added as read-only context so reviewers can see definitions that live
-elsewhere. Context files are labelled and are not themselves under review.
+With import following, local Python modules and relative JS/TS files that the
+reviewed files import are added as read-only context so reviewers can see
+definitions that live elsewhere. Context files are labelled and are not
+themselves under review.
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .js_imports import JS_EXTS, js_imports
 
 EXT_LANG = {
     ".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript (React)",
@@ -117,6 +120,15 @@ def python_imports(path: Path, root: Path) -> list[Path]:
     return out
 
 
+def local_imports(path: Path, root: Path) -> list[Path]:
+    """Local files imported by `path`, for the languages we can follow."""
+    if path.suffix == ".py":
+        return python_imports(path, root)
+    if path.suffix in JS_EXTS:
+        return js_imports(path, root)
+    return []
+
+
 def _search_bases(root: Path) -> list[Path]:
     bases = [root]
     if (root / "src").is_dir():
@@ -162,7 +174,7 @@ def collect(paths: list[Path], follow_imports: int = 0, root: Path | None = None
             budget: int | None = None, exclude=None) -> Inputs:
     """Build review input from CLI paths.
 
-    follow_imports: how many levels of local Python imports to add as context.
+    follow_imports: how many levels of local Python and JS/TS imports to add as context.
     root: project root used to resolve absolute imports (default: current dir).
     budget: max characters; context files that would exceed it are skipped.
     exclude: callable(Path) -> bool, e.g. a project policy.
@@ -183,12 +195,12 @@ def collect(paths: list[Path], follow_imports: int = 0, root: Path | None = None
     root = root or _default_root(files)
     reviewed = {f.resolve() for f in files}
     size = sum(_size(f) for f in files)
-    frontier = [f for f in files if f.suffix == ".py"]
+    frontier = files
     seen = set(reviewed)
     for _ in range(follow_imports):
         nxt = []
         for f in frontier:
-            for dep in python_imports(f, root):
+            for dep in local_imports(f, root):
                 r = dep.resolve()
                 if r in seen:
                     continue

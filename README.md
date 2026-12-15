@@ -97,7 +97,9 @@ code-council review src/app/service.py --follow-imports --config examples/agents
 code-council review src/app/service.py --follow-imports 2 --root . --config examples/agents.toml
 ```
 
-`--follow-imports [DEPTH]` adds the local Python modules that the reviewed files import (depth 1 by default) as read-only context, so reviewers can see definitions that live in other files. Context files are labelled as not under review. Standard library and installed packages are not followed. Imports are resolved from `--root` (default: the current folder) and its `src/` folder, and relative imports from the importing file. If context would push the input over the size limit, the extra files are skipped and listed. Import following is Python only for now.
+`--follow-imports [DEPTH]` adds the local Python modules and JavaScript/TypeScript files that the reviewed files import (depth 1 by default) as read-only context, so reviewers can see definitions that live in other files. Context files are labelled as not under review. Standard library and installed packages are not followed. Python imports are resolved from `--root` (default: the current folder) and its `src/` folder, and relative imports from the importing file. If context would push the input over the size limit, the extra files are skipped and listed.
+
+For JavaScript and TypeScript, relative `import`, `export ... from`, `import()` and `require()` paths (`./x`, `../y`) are followed in `.js`, `.ts`, `.tsx`, `.mjs` and `.cjs` files, including paths without an extension and folders with an `index` file. Only files inside `--root` are added; packages from `node_modules` and path aliases are not followed.
 
 The `examples/orders_*.py` pair is a small refactor to try diff mode on. The old version builds SQL by string concatenation and the new one uses a parameterised query.
 
@@ -144,7 +146,7 @@ Model names change often. Use the ones your accounts have access to.
 
 ## Limits
 
-- **Context, not repository.** The reviewers see only the code you give them. In the CLI, `--follow-imports` adds imported local Python modules as context; other languages and the web UI see only what you paste. Reviewers can't run the code, so a finding about something defined elsewhere may still be wrong. The input limit is 120,000 characters per run.
+- **Context, not repository.** The reviewers see only the code you give them. In the CLI, `--follow-imports` adds imported local Python modules and relative JS/TS files as context; other languages and the web UI see only what you paste. Reviewers can't run the code, so a finding about something defined elsewhere may still be wrong. The input limit is 120,000 characters per run.
 - **LLM findings are suggestions.** They can be wrong or miss things. Treat the report as a reviewer's opinion, not a verdict, and keep your tests and human review.
 - **Cost.** Each run normally makes one call per reviewer, one for the judge and an optional fact-check call; fallback attempts can add calls.
 - **Testing.** The test suite covers the full flow, the CLI and the web API offline with the mock provider, and the Ollama provider against a fake server. Real runs so far: local Qwen2.5-Coder 32B via Ollama (reports above). The manual live-validation workflow also exercises Ollama on a CPU runner with Qwen2.5-Coder 1.5B. Cloud providers are not covered by that live test. The 7B benchmark on five synthetic cases identified all four expected issues on manual inspection (75% keyword recall), with no findings on the single clean control. This is not a general accuracy estimate.

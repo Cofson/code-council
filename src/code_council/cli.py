@@ -43,8 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     rv.add_argument("files", type=Path, nargs="+",
                     help="Source files or folders (folders are searched for supported files)")
     rv.add_argument("--follow-imports", type=int, nargs="?", const=1, default=0, metavar="DEPTH",
-                    help="Add local Python modules imported by the reviewed files as read-only "
-                         "context (default depth 1)")
+                    help="Add local Python modules and relative JS/TS files imported by the "
+                         "reviewed files as read-only context (default depth 1)")
     rv.add_argument("--root", type=Path,
                     help="Project root for resolving imports (default: current folder)")
 
