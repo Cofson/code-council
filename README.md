@@ -7,7 +7,13 @@ Multi-agent code review. Several LLM reviewers read your code, each from its own
 
 It runs as a CLI or a local web UI. It only gives suggestions and never changes your code.
 
-Sibling project: [spec-council](https://github.com/cofson/spec-council) does the same for specifications. code-council is for code only.
+> **The question it answers:** What is wrong with this code?
+>
+> Part of a [set of open-source tools](https://github.com/Cofson) for checking the work before you trust it.
+
+**Status:** 1.0 on [PyPI](https://pypi.org/project/code-council/). Validated end to end with local models through Ollama; cloud providers are not covered by live tests yet ([limits](#limits)).
+
+For specifications, and for checking code against one, use [spec-council](https://github.com/Cofson/spec-council). code-council needs no spec: it judges the code itself.
 
 ```mermaid
 flowchart LR
@@ -38,10 +44,10 @@ One model asked to "review this code" tends to give a generic, evenly weighted l
 
 ## Quick start
 
-For the published package, use `pip install code-council`. Clone the repository for example configurations and development:
+`pip install code-council` installs the published package. Clone the repository for the example configurations and for development:
 
 ```bash
-git clone https://github.com/cofson/code-council
+git clone https://github.com/Cofson/code-council
 cd code-council
 pip install -e .
 
@@ -144,10 +150,24 @@ model = "claude-sonnet-4-5"
 
 Model names change often. Use the ones your accounts have access to.
 
+## More documentation
+
+- [Fallback providers](docs/fallback.md)
+- [Project policy](docs/project-policy.md)
+- [Advanced PR review](docs/advanced-review.md) (raw AI findings are not verified)
+- [Cost estimates](docs/cost-estimation.md) (not billing totals)
+- [Local history](docs/history.md)
+- [MCP server](docs/mcp.md) (optional dependency)
+- [VS Code extension](extensions/vscode/README.md) (development host)
+- [Docker](docs/docker.md)
+- [Benchmarks](docs/benchmarks.md)
+- [Release readiness](docs/release-1.0.md)
+
 ## Limits
 
 - **Context, not repository.** The reviewers see only the code you give them. In the CLI, `--follow-imports` adds imported local Python modules and relative JS/TS files as context; other languages and the web UI see only what you paste. Reviewers can't run the code, so a finding about something defined elsewhere may still be wrong. The input limit is 120,000 characters per run.
 - **LLM findings are suggestions.** They can be wrong or miss things. Treat the report as a reviewer's opinion, not a verdict, and keep your tests and human review.
+- **Your code goes to the provider you configure.** Remote providers receive the submitted source. Do not submit secrets or code you are not authorized to share; use Ollama to keep it on your machine.
 - **Cost.** Each run normally makes one call per reviewer, one for the judge and an optional fact-check call; fallback attempts can add calls.
 - **Testing.** The test suite covers the full flow, the CLI and the web API offline with the mock provider, and the Ollama provider against a fake server. Real runs so far: local Qwen2.5-Coder 32B via Ollama (reports above). The manual live-validation workflow also exercises Ollama on a CPU runner with Qwen2.5-Coder 1.5B. Cloud providers are not covered by that live test. The 7B benchmark on five synthetic cases identified all four expected issues on manual inspection (75% keyword recall), with no findings on the single clean control. This is not a general accuracy estimate.
 
@@ -162,21 +182,20 @@ pytest -q
 
 Directed by Filip Dimitrijević (scope, priorities, review) and built with AI assistance (Claude).
 
+## The toolset
+
+Five separate tools with one idea behind them: check the work before you trust it. Each shows its evidence, says what it does not know, and leaves the decision to a person.
+
+| Tool | Question it answers | What it does |
+|---|---|---|
+| [spec-council](https://github.com/Cofson/spec-council) | Did we build what we meant, and what will it cost? | Turns an idea into a reviewed, locked spec, estimates the build, then checks the code against it |
+| **code-council** (this repository) | What is wrong with this code? | Several AI reviewers with narrow roles, one merged report |
+| [noetivus](https://github.com/Cofson/noetivus) | Where do the tokens and money go, and did a change help? | Local Claude Code cost report with before/after comparison |
+| [pq-council](https://github.com/Cofson/pq-council) | Who is ready for quantum computers, and what is the evidence? | Post-quantum readiness of crypto networks and financial institutions |
+| [launch-risk-radar](https://github.com/Cofson/launch-risk-radar) | What is known, and not known, about this new token? | Self-hosted research scanner for token launches |
+
+spec-council and noetivus also work together: spec-council estimates a build, noetivus measures what it really cost.
+
 ## License
 
-[MIT](LICENSE)
-
-## Additional capabilities and maturity
-
-- [Fallback providers](docs/fallback.md)
-- [Project policy](docs/project-policy.md)
-- [Advanced PR review](docs/advanced-review.md) (raw AI findings are not verified)
-- [Cost estimates](docs/cost-estimation.md) (not billing totals)
-- [Local history](docs/history.md)
-- [MCP server](docs/mcp.md) (optional dependency)
-- [VS Code extension](extensions/vscode/README.md) (development host)
-- [Docker](docs/docker.md)
-- [Benchmarks](docs/benchmarks.md)
-- [Release readiness](docs/release-1.0.md)
-
-AI suggestions require human review. Configured remote providers receive submitted source code. Do not submit secrets or code you are not authorized to share.
+[Apache-2.0](LICENSE). Version 1.0.0 was published under the MIT License and remains available under those terms. Built by [Filip Dimitrijević](https://github.com/Cofson).

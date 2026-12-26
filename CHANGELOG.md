@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- License changed from MIT to Apache-2.0, the same as the other tools in the set. Version 1.0.0 remains available under MIT.
 - `review` accepts folders; `--follow-imports` adds imported local Python modules as read-only context.
 
 ## 1.0.0
