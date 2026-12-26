@@ -198,4 +198,4 @@ spec-council and noetivus also work together: spec-council estimates a build, no
 
 ## License
 
-[MIT](LICENSE). Built by [Filip Dimitrijević](https://github.com/Cofson).
+[Apache-2.0](LICENSE). Version 1.0.0 was published under the MIT License and remains available under those terms. Built by [Filip Dimitrijević](https://github.com/Cofson).
