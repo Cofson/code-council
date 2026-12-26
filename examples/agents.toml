@@ -7,29 +7,29 @@ parallel = 4
 name = "Correctness"
 role = "Find bugs, wrong logic, unhandled edge cases, error handling gaps and race conditions."
 provider = "anthropic"
-model = "claude-sonnet-4-5"
+model = "claude-sonnet-5-6"
 
 [[reviewers]]
 name = "Security"
 role = "Find security issues: injection, unsafe input handling, secrets in code, auth mistakes, unsafe dependencies. Think like an attacker."
 provider = "openai"
-model = "gpt-4o"
+model = "gpt-6.2-sol"
 
 [[reviewers]]
 name = "Maintainability"
 role = "Judge readability, naming, structure, duplication, testability and idiomatic use of the language."
 provider = "gemini"
-model = "gemini-2.0-flash"
+model = "gemini-3.8-flash"
 
 [[reviewers]]
 name = "Performance"
 role = "Find needless work, poor complexity, wasteful allocations, blocking I/O and scaling limits. Ignore micro-optimisations that do not matter."
 provider = "anthropic"
-model = "claude-sonnet-4-5"
+model = "claude-sonnet-5-6"
 
 [judge]
 provider = "anthropic"
-model = "claude-sonnet-4-5"
+model = "claude-sonnet-5-6"
 
 # Fact-check pass after the judge: removes technically wrong suggestions.
 # Uses the judge model unless provider/model are set. Set enabled = false to skip it.

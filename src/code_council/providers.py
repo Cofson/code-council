@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from .usage import extract_usage
@@ -56,7 +57,8 @@ class AnthropicProvider(Provider):
             "https://api.anthropic.com/v1/messages",
             {
                 "model": self.model,
-                "max_tokens": 4096,
+                # Current Claude models always think, and thinking counts toward this limit.
+                "max_tokens": 16000,
                 "system": system,
                 "messages": [{"role": "user", "content": prompt}],
             },
@@ -85,10 +87,10 @@ class OpenAIProvider(Provider):
 
 class GeminiProvider(Provider):
     def complete(self, system: str, prompt: str) -> str:
-        key = _key("GEMINI_API_KEY")
+        # Key goes in a header, not the URL, so it never shows up in error messages or logs.
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:generateContent?key={key}"
+            f"{urllib.parse.quote(self.model, safe='-._')}:generateContent"
         )
         data = _post_json(
             url,
@@ -96,7 +98,7 @@ class GeminiProvider(Provider):
                 "systemInstruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             },
-            {},
+            {"x-goog-api-key": _key("GEMINI_API_KEY")},
         )
         self.record_usage(data)
         parts = data["candidates"][0]["content"]["parts"]

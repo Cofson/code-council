@@ -11,7 +11,7 @@ The diff command accepts the same flags. No API keys are needed. Set --output-to
 Supply current USD per million token rates in a TOML file, for example (illustrative prices only):
 
 ```toml
-[openai.gpt-4o]
+[openai."gpt-6.2-sol"]
 input = 2.50
 output = 10.00
 ```

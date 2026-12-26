@@ -1,5 +1,7 @@
 # code-council
 
+[![tests](https://github.com/Cofson/code-council/actions/workflows/tests.yml/badge.svg)](https://github.com/Cofson/code-council/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![PyPI](https://img.shields.io/pypi/v/code-council.svg)](https://pypi.org/project/code-council/)
+
 Multi-agent code review. Several LLM reviewers read your code, each from its own angle, and a judge merges what they found into one prioritised report. It has two modes:
 
 - **Review:** paste code (a function, a file, several files) and get improvement suggestions based on established best practices.
@@ -135,17 +137,17 @@ parallel = 4
 name = "Correctness"
 role = "Find bugs, wrong logic, unhandled edge cases, error handling gaps and race conditions."
 provider = "anthropic"
-model = "claude-sonnet-4-5"
+model = "claude-sonnet-5-6"
 
 [[reviewers]]
 name = "Security"
 role = "Find security issues. Think like an attacker."
 provider = "openai"
-model = "gpt-4o"
+model = "gpt-6.2-sol"
 
 [judge]
 provider = "anthropic"
-model = "claude-sonnet-4-5"
+model = "claude-sonnet-5-6"
 ```
 
 Model names change often. Use the ones your accounts have access to.
@@ -198,4 +200,4 @@ spec-council and noetivus also work together: spec-council estimates a build, no
 
 ## License
 
-[Apache-2.0](LICENSE). Version 1.0.0 was published under the MIT License and remains available under those terms. Built by [Filip Dimitrijević](https://github.com/Cofson).
+[Apache-2.0](LICENSE). Version 1.0.0 was published under the MIT License and remains available under those terms. Built by [Filip Dimitrijević](https://github.com/Cofson). See also [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
