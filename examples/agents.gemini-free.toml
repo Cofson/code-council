@@ -9,23 +9,23 @@ parallel = 1
 name = "Correctness"
 role = "Find bugs, wrong logic, unhandled edge cases, error handling gaps and race conditions."
 provider = "gemini"
-model = "gemini-2.0-flash"
+model = "gemini-3.8-flash"
 
 [[reviewers]]
 name = "Security"
 role = "Find security issues: injection, unsafe input handling, secrets in code, auth mistakes. Think like an attacker."
 provider = "gemini"
-model = "gemini-2.0-flash"
+model = "gemini-3.8-flash"
 
 [[reviewers]]
 name = "Maintainability"
 role = "Judge readability, naming, structure, duplication, testability and idiomatic use of the language."
 provider = "gemini"
-model = "gemini-2.0-flash"
+model = "gemini-3.8-flash"
 
 [judge]
 provider = "gemini"
-model = "gemini-2.0-flash"
+model = "gemini-3.8-flash"
 
 # Fact-check pass after the judge: removes technically wrong suggestions.
 # Uses the judge model unless provider/model are set. Set enabled = false to skip it.
