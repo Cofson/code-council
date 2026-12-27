@@ -1,6 +1,6 @@
 # code-council
 
-[![tests](https://github.com/Cofson/code-council/actions/workflows/tests.yml/badge.svg)](https://github.com/Cofson/code-council/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![PyPI](https://img.shields.io/pypi/v/code-council.svg)](https://pypi.org/project/code-council/)
+[![tests](https://github.com/Cofson/code-council/actions/workflows/tests.yml/badge.svg)](https://github.com/Cofson/code-council/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/Cofson/code-council/blob/main/LICENSE) [![PyPI](https://img.shields.io/pypi/v/code-council.svg)](https://pypi.org/project/code-council/)
 
 Multi-agent code review. Several LLM reviewers read your code, each from its own angle, and a judge merges what they found into one prioritised report. It has two modes:
 
@@ -13,7 +13,7 @@ It runs as a CLI or a local web UI. It only gives suggestions and never changes 
 >
 > Part of a [set of open-source tools](https://github.com/Cofson) for checking the work before you trust it.
 
-**Status:** 1.0 on [PyPI](https://pypi.org/project/code-council/). Validated end to end with local models through Ollama; cloud providers are not covered by live tests yet ([limits](#limits)).
+**Status:** 1.1 on [PyPI](https://pypi.org/project/code-council/). Validated end to end with local models through Ollama; cloud providers are not covered by live tests yet ([limits](#limits)).
 
 For specifications, and for checking code against one, use [spec-council](https://github.com/Cofson/spec-council). code-council needs no spec: it judges the code itself.
 
@@ -111,15 +111,15 @@ For JavaScript and TypeScript, relative `import`, `export ... from`, `import()` 
 
 The `examples/orders_*.py` pair is a small refactor to try diff mode on. The old version builds SQL by string concatenation and the new one uses a parameterised query.
 
-![code-council comparing two versions with a free local model](docs/ui-diff-ollama-top.jpg)
+![code-council comparing two versions with a free local model](https://raw.githubusercontent.com/Cofson/code-council/main/docs/ui-diff-ollama-top.jpg)
 
-*A real run in compare mode: three reviewers, a judge and a fact-check pass on Qwen2.5-Coder 32B through Ollama, on a MacBook, at no cost. [Full-page screenshot](docs/ui-diff-ollama.jpg).*
+*A real run in compare mode: three reviewers, a judge and a fact-check pass on Qwen2.5-Coder 32B through Ollama, on a MacBook, at no cost. [Full-page screenshot](https://github.com/Cofson/code-council/blob/main/docs/ui-diff-ollama.jpg).*
 
 **Real output, unedited, across three iterations:**
 
-- [First run](docs/example-report-ollama-before.md). All three reviewers flagged the SQL injection as critical and the verdict was right. But the judge listed already-fixed issues as things to fix, and no reviewer noticed that `apply_discount` still doesn't validate its input.
-- [After rewriting the diff-mode judge prompt](docs/example-report-ollama-after.md). The report now separates **What improved** from **Still to fix**, and the `apply_discount` check is caught. Two weak suggestions remained: renaming the SELECT columns is not useful, and the tip to use `with sqlite3.connect(...)` instead of `closing(...)` is wrong, because a sqlite3 connection used as a context manager commits or rolls back but does not close. These led to the **fact-check pass** and stricter reviewer rules (no renaming of things defined outside the code, no fix unless it is known to be correct). The reports are kept unedited as a record of the problems these changes address.
-- [With stricter reviewers and the fact-check pass](docs/example-report-ollama-factcheck.md). Both wrong suggestions are gone, and "Still to fix" holds only the one real remaining issue: `apply_discount` doesn't reject negative prices or percentages over 100. The verdict, *better*, is correct.
+- [First run](https://github.com/Cofson/code-council/blob/main/docs/example-report-ollama-before.md). All three reviewers flagged the SQL injection as critical and the verdict was right. But the judge listed already-fixed issues as things to fix, and no reviewer noticed that `apply_discount` still doesn't validate its input.
+- [After rewriting the diff-mode judge prompt](https://github.com/Cofson/code-council/blob/main/docs/example-report-ollama-after.md). The report now separates **What improved** from **Still to fix**, and the `apply_discount` check is caught. Two weak suggestions remained: renaming the SELECT columns is not useful, and the tip to use `with sqlite3.connect(...)` instead of `closing(...)` is wrong, because a sqlite3 connection used as a context manager commits or rolls back but does not close. These led to the **fact-check pass** and stricter reviewer rules (no renaming of things defined outside the code, no fix unless it is known to be correct). The reports are kept unedited as a record of the problems these changes address.
+- [With stricter reviewers and the fact-check pass](https://github.com/Cofson/code-council/blob/main/docs/example-report-ollama-factcheck.md). Both wrong suggestions are gone, and "Still to fix" holds only the one real remaining issue: `apply_discount` doesn't reject negative prices or percentages over 100. The verdict, *better*, is correct.
 
 Treat the report as a reviewer's opinion, not a guarantee. Larger models and mixed providers catch more.
 
@@ -154,16 +154,16 @@ Model names change often. Use the ones your accounts have access to.
 
 ## More documentation
 
-- [Fallback providers](docs/fallback.md)
-- [Project policy](docs/project-policy.md)
-- [Advanced PR review](docs/advanced-review.md) (raw AI findings are not verified)
-- [Cost estimates](docs/cost-estimation.md) (not billing totals)
-- [Local history](docs/history.md)
-- [MCP server](docs/mcp.md) (optional dependency)
-- [VS Code extension](extensions/vscode/README.md) (development host)
-- [Docker](docs/docker.md)
-- [Benchmarks](docs/benchmarks.md)
-- [Release readiness](docs/release-1.0.md)
+- [Fallback providers](https://github.com/Cofson/code-council/blob/main/docs/fallback.md)
+- [Project policy](https://github.com/Cofson/code-council/blob/main/docs/project-policy.md)
+- [Advanced PR review](https://github.com/Cofson/code-council/blob/main/docs/advanced-review.md) (raw AI findings are not verified)
+- [Cost estimates](https://github.com/Cofson/code-council/blob/main/docs/cost-estimation.md) (not billing totals)
+- [Local history](https://github.com/Cofson/code-council/blob/main/docs/history.md)
+- [MCP server](https://github.com/Cofson/code-council/blob/main/docs/mcp.md) (optional dependency)
+- [VS Code extension](https://github.com/Cofson/code-council/blob/main/extensions/vscode/README.md) (development host)
+- [Docker](https://github.com/Cofson/code-council/blob/main/docs/docker.md)
+- [Benchmarks](https://github.com/Cofson/code-council/blob/main/docs/benchmarks.md)
+- [Release readiness](https://github.com/Cofson/code-council/blob/main/docs/release-1.0.md)
 
 ## Limits
 
@@ -200,4 +200,4 @@ spec-council and noetivus also work together: spec-council estimates a build, no
 
 ## License
 
-[Apache-2.0](LICENSE). Version 1.0.0 was published under the MIT License and remains available under those terms. Built by [Filip Dimitrijević](https://github.com/Cofson). See also [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+[Apache-2.0](https://github.com/Cofson/code-council/blob/main/LICENSE). Version 1.0.0 was published under the MIT License and remains available under those terms. Built by [Filip Dimitrijević](https://github.com/Cofson). See also [SECURITY.md](https://github.com/Cofson/code-council/blob/main/SECURITY.md) and [CONTRIBUTING.md](https://github.com/Cofson/code-council/blob/main/CONTRIBUTING.md).

@@ -1,6 +1,11 @@
 # Roadmap
 
-What Code Council does today, what is in progress and what comes next. Items move up as they are verified, not when the code lands. See [CHANGELOG.md](CHANGELOG.md) for released changes.
+What Code Council does today and what comes next. Items move up as they are verified, not when the code lands. See [CHANGELOG.md](CHANGELOG.md) for released changes.
+
+## Shipped in 1.1
+
+- **Folder input and imported context.** `review` takes folders, and `--follow-imports` adds imported local Python modules and relative JavaScript/TypeScript imports as read-only context. Addresses the "context, not repository" limit for Python and JS/TS projects.
+- **Larger benchmark set.** 22 cases across six languages with negative controls, alternative keywords and a summary report.
 
 ## Shipped in 1.0
 
@@ -11,11 +16,6 @@ What Code Council does today, what is in progress and what comes next. Items mov
 - Project policies, offline cost estimates, usage reporting, opt-in local history
 - Docker image, PyPI publishing workflow, benchmark harness
 - Experimental: MCP server and VS Code extension
-
-## In progress
-
-- **Folder input and imported context.** `review` takes folders, and `--follow-imports` adds imported local Python modules and relative JavaScript/TypeScript imports as read-only context. Addresses the "context, not repository" limit for Python and JS/TS projects.
-- **Larger benchmark set.** 22 cases across six languages with negative controls, alternative keywords and a summary report.
 
 ## Next
 

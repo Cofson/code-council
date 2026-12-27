@@ -22,7 +22,7 @@ body:
     id: versions
     attributes:
       label: "code-council version, Python version, provider and model"
-      placeholder: "code-council 1.0.0, Python 3.12, Ollama qwen2.5-coder:14b"
+      placeholder: "code-council 1.1.0, Python 3.12, Ollama qwen2.5-coder:14b"
     validations:
       required: true
   - type: textarea
