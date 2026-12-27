@@ -347,6 +347,9 @@ class Agent:
             text = self.provider.complete(system.format(name=self.name, role=self.role), prompt)
         except ProviderError as e:
             return Review(agent=self.name, summary="", findings=[], error=str(e))
+        except (KeyError, IndexError, TypeError):
+            return Review(agent=self.name, summary="", findings=[],
+                          error="The provider sent a reply without an answer.")
         return parse_review(self.name, text)
 
 
@@ -435,6 +438,8 @@ class Council:
             return self.judge.complete(system, prompt).strip()
         except ProviderError as e:
             return f"The judge failed: {e}. Reviewer details are below."
+        except (KeyError, IndexError, TypeError):
+            return "The judge failed: the provider sent a reply without an answer. Reviewer details are below."
 
 
 def _check_size(text: str) -> None:
