@@ -5,6 +5,8 @@
 - A provider that does not answer in time no longer stops the whole run with a Python traceback. That reviewer is reported as failed and the others continue, as the README says.
 - Cloud providers get 300 seconds to answer instead of 180. The Gemini free tier can hold requests for minutes when demand is high.
 - HTTP errors say what they usually mean, for example a rejected key or a reached rate limit.
+- Reviewers no longer see the file separators this tool adds as part of the code. They were reported as syntax errors in Python files.
+- Line numbers in a review now match the real files. They restart at 1 for each file instead of running on across files.
 - The free Gemini example uses Flash-Lite models first, because `gemini-3.8-flash` is often overloaded on the free tier. It stays as the last fallback.
 - When all fallback providers fail, the error gives the reason for each one.
 - When every reviewer fails, the command says so and exits with code 1 instead of printing "Done".

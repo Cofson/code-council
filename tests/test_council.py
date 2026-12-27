@@ -292,3 +292,19 @@ def test_benchmark_does_not_count_summary_only():
     evaluate = runpy.run_path(str(EXAMPLES.parent / "scripts" / "benchmark.py"))["evaluate"]
     report = SimpleNamespace(judge="## Summary\nMutable default\n## Fix first\n1. Unrelated issue")
     assert evaluate(report, ["mutable"])["recall_proxy"] == 0
+
+
+def test_file_separators_are_not_numbered_and_lines_match_each_file(tmp_path):
+    from code_council.cli import _read
+
+    first, second = tmp_path / "a.py", tmp_path / "b.py"
+    first.write_text("one = 1\ntwo = 2\n")
+    second.write_text("three = 3\n")
+    numbered = number_lines(_read([first, second])).splitlines()
+    assert numbered[0].startswith("// ===== file: ")
+    assert "1| one = 1" in numbered[1]
+    assert "1| three = 3" in numbered[numbered.index(f"// ===== file: {second} =====") + 1]
+
+
+def test_ordinary_comments_are_still_numbered():
+    assert number_lines("// ===== helpers =====") == "1| // ===== helpers ====="
