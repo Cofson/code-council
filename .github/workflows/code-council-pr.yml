@@ -15,15 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - run: python -m pip install .
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: ${{ vars.COUNCIL_CACHE == 'true' }}
         with:
           path: .council-cache
@@ -46,7 +46,7 @@ jobs:
           if [ "$COUNCIL_CACHE" = "true" ]; then args+=(--cache-dir .council-cache); fi
           if [ "$COUNCIL_INLINE" = "true" ]; then args+=(--inline); fi
           python -m code_council.pr_review "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: council-sarif
           path: council.sarif
