@@ -242,9 +242,11 @@ class FallbackProvider(Provider):
                 if not isinstance(result, str) or not result.strip():
                     raise ProviderError("Empty response")
                 return result
-            except (ProviderError, TimeoutError, KeyError, IndexError, ValueError, TypeError):
-                failures.append(f"{provider.name}/{provider.model}")
-        raise ProviderError("All configured providers failed: " + ", ".join(failures))
+            except ProviderError as e:
+                failures.append(f"{provider.name}/{provider.model}: {e}")
+            except (TimeoutError, KeyError, IndexError, ValueError, TypeError):
+                failures.append(f"{provider.name}/{provider.model}: reply without an answer")
+        raise ProviderError("All configured providers failed. " + "; ".join(failures))
 
 
 def configured_provider(name, model, alternatives=()):

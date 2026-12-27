@@ -1,6 +1,8 @@
 # Free tier: Gemini API with a free key from https://aistudio.google.com
 # Model names change over time. If one is retired, pick a current free model in AI Studio.
 # export GEMINI_API_KEY=...   then: code-council serve --config examples/agents.gemini-free.toml
+# gemini-3.8-flash often answers "overloaded" on the free tier, so the lighter Flash-Lite
+# models go first and it is the last fallback. All of them use the same key.
 # Free-tier rate limits are low, so reviewers run one after another.
 [run]
 parallel = 1
@@ -9,23 +11,27 @@ parallel = 1
 name = "Correctness"
 role = "Find bugs, wrong logic, unhandled edge cases, error handling gaps and race conditions."
 provider = "gemini"
-model = "gemini-3.8-flash"
+model = "gemini-3.5-flash-lite"
+fallback = [{provider = "gemini", model = "gemini-3.1-flash-lite"}, {provider = "gemini", model = "gemini-3.8-flash"}]
 
 [[reviewers]]
 name = "Security"
 role = "Find security issues: injection, unsafe input handling, secrets in code, auth mistakes. Think like an attacker."
 provider = "gemini"
-model = "gemini-3.8-flash"
+model = "gemini-3.5-flash-lite"
+fallback = [{provider = "gemini", model = "gemini-3.1-flash-lite"}, {provider = "gemini", model = "gemini-3.8-flash"}]
 
 [[reviewers]]
 name = "Maintainability"
 role = "Judge readability, naming, structure, duplication, testability and idiomatic use of the language."
 provider = "gemini"
-model = "gemini-3.8-flash"
+model = "gemini-3.5-flash-lite"
+fallback = [{provider = "gemini", model = "gemini-3.1-flash-lite"}, {provider = "gemini", model = "gemini-3.8-flash"}]
 
 [judge]
 provider = "gemini"
-model = "gemini-3.8-flash"
+model = "gemini-3.5-flash-lite"
+fallback = [{provider = "gemini", model = "gemini-3.1-flash-lite"}, {provider = "gemini", model = "gemini-3.8-flash"}]
 
 # Fact-check pass after the judge: removes technically wrong suggestions.
 # Uses the judge model unless provider/model are set. Set enabled = false to skip it.
