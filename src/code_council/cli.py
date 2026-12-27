@@ -149,6 +149,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.history:
         from .history import History
         History(args.history).record(report)
+    if all(r.error for r in report.reviews):
+        print(f"\nNo reviewer finished, so there is no review. Details: {out / 'report.md'}", file=sys.stderr)
+        return 1
     if report.verdict:
         print(f"\nVerdict: new version is {report.verdict.lower()}")
     print(f"\nDone. Report: {out / 'report.md'}")

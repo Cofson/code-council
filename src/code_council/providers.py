@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.error
@@ -28,7 +29,21 @@ class Provider:
         raise NotImplementedError
 
 
-def _post_json(url: str, payload: dict, headers: dict, timeout: int = 180) -> dict:
+# Free tiers can hold a request for minutes when demand is high.
+_TIMEOUT = 300
+_HINTS = {
+    400: "the request or the key was not accepted",
+    401: "the key was not accepted",
+    403: "the key was not accepted",
+    404: "the model name was not found",
+    429: "rate limit or quota reached, wait and try again",
+    500: "the service had an error, try again later",
+    503: "the service is overloaded, try again later",
+}
+
+
+def _post_json(url: str, payload: dict, headers: dict, timeout: int = _TIMEOUT) -> dict:
+    where = url.split("?")[0]
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
@@ -39,9 +54,18 @@ def _post_json(url: str, payload: dict, headers: dict, timeout: int = 180) -> di
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        raise ProviderError(f"HTTP {e.code} from {url.split('?')[0]}") from None
-    except urllib.error.URLError as e:
-        raise ProviderError(f"Could not reach {url.split('?')[0]}") from None
+        hint = _HINTS.get(e.code)
+        raise ProviderError(f"HTTP {e.code} from {where}" + (f" ({hint})" if hint else "")) from None
+    except TimeoutError:
+        raise ProviderError(
+            f"No answer from {where} within {timeout} seconds. The service may be busy, try again later."
+        ) from None
+    except (OSError, http.client.HTTPException) as e:  # URLError is an OSError
+        if isinstance(getattr(e, "reason", None), TimeoutError):
+            raise ProviderError(f"Could not connect to {where} within {timeout} seconds.") from None
+        raise ProviderError(f"Could not reach {where}") from None
+    except ValueError:
+        raise ProviderError(f"Unreadable reply from {where}") from None
 
 
 def _key(env: str) -> str:

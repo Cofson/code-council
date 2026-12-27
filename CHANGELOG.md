@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- A provider that does not answer in time no longer stops the whole run with a Python traceback. That reviewer is reported as failed and the others continue, as the README says.
+- Cloud providers get 300 seconds to answer instead of 180. The Gemini free tier can hold requests for minutes when demand is high.
+- HTTP errors say what they usually mean, for example a rejected key or a reached rate limit.
+- When every reviewer fails, the command says so and exits with code 1 instead of printing "Done".
+
 ## 1.1.0
 
 - Example configurations use current models. `gemini-2.0-flash` has been shut down, so the free Gemini example no longer worked.
