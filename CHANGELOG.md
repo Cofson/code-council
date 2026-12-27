@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Example configurations use current models. `gemini-2.0-flash` has been shut down, so the free Gemini example no longer worked.
 - Anthropic calls allow 16,000 output tokens instead of 4,096, because current Claude models think before they answer and that counts toward the limit.
 - The Gemini key is sent in a header instead of the URL.
 - Added SECURITY.md and CONTRIBUTING.md.
 - License changed from MIT to Apache-2.0, the same as the other tools in the set. Version 1.0.0 remains available under MIT.
-- `review` accepts folders; `--follow-imports` adds imported local Python modules as read-only context.
+- `review` accepts folders; `--follow-imports` adds imported local Python, JavaScript and TypeScript modules as read-only context.
+- Benchmark set extended to 22 cases in six languages.
+- Issue and pull request templates.
+- README links are absolute, so they also work on PyPI.
+
+Not tested: the new cloud model names in the examples were not run with live API keys. Only Ollama is validated end to end.
 
 ## 1.0.0
 
